@@ -38,6 +38,10 @@ module.exports = {
   SESSION_MAX_DAYS: Number(process.env.SESSION_MAX_DAYS || 7),
   APP_ORIGIN: process.env.APP_ORIGIN || 'http://localhost:5173',
 
+  // --- DB CONNECTION ---
+  DATABASE_URL: process.env.DATABASE_URL,
+  VALKEY_URL: process.env.VALKEY_URL,
+
   // --- Cloudflare's bot check ---
   TURNSTILE_SECRET: process.env.TURNSTILE_SECRET,
 };

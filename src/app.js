@@ -19,6 +19,7 @@ const { sameOrigin } = require('./middlewares/sameOrigin');
 
 // IMPORT ROUTES
 const routes = require('./routes/app.routes');
+const authRoutes = require('./routes/auth.routes');
 const contactRoutes = require('./routes/contact.routes');
 
 // CONSUME USEFUL MIDDLEWARES
