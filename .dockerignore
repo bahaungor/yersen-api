@@ -1,0 +1,89 @@
+# Git
+.git*
+README.md
+CHANGELOG.md
+
+# OS Files - Apple
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.*-V100
+.Trashes
+.fseventsd
+.VolumeIcon.icns
+.apdisk
+
+# OS files - Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# OS Files - Linux/Unix
+*~
+.nfs*
+.directory
+.Trash-*
+.fuse_hidden*
+
+# Editor specific files
+.vscode/*
+
+# Linter / Formatter
+.eslintcache
+eslint.*
+
+# Logs
+logs
+*.log
+*-debug.log*
+yarn-error.log*
+*.dmp
+
+# Docker Related
+Dockerfile
+.dockerignore
+docker-compose*.yml
+.docker/
+docker-data/
+volumes/
+pgdata/
+
+# K8s
+k8s/
+helm/
+secrets/
+skaffold.yaml
+
+# Build tools
+webpack.config.*
+
+# Env variables
+.env
+.env.*
+
+# Pre-commit Hooks
+.husky/
+
+# Dependency packages
+node_modules/
+jspm_packages/
+.npm/
+.yarn/
+.pnpm-store/
+.npmrc
+.yarnrc
+.npmclean
+
+# Build output
+build/
+dist/
+dist-ssr/
+out/
+*.local
+
+# Test / Coverage
+coverage/
+*.snap

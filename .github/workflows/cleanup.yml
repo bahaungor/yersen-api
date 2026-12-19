@@ -1,0 +1,37 @@
+# Deletes old images from ghcr. Private images count against your GitHub storage quota.
+name: cleanup
+
+on:
+  schedule:
+    - cron: "41 4 * * 0"   # every Sunday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ghcr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read    # read values-prod.yaml
+      packages: write   # delete old images
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # FIX vs plain "keep newest 10": images that FAIL the A3 scan are still pushed (just never deployed).
+      # 10 failed builds in a row would push the RUNNING image out of the newest 10 → deleted → pods can't restart.
+      - id: prod
+        run: |
+          set -- helm/*/values-prod.yaml
+          echo "tag=$(yq '.img.tag' "$1")" >> "$GITHUB_OUTPUT"
+
+      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          package: yersen-api                           # Repo name. E.g aspire-api, aspire-ml
+          exclude-tags: ${{ steps.prod.outputs.tag }}    # never delete what prod runs
+          keep-n-tagged: 10                              # + 9 older ones to roll back to
+          delete-untagged: true
+          delete-orphaned-images: true                   # signatures/SBOMs whose image is gone
+          dry-run: true   # WARNING: first run only LISTS what it would delete. Read the log, then delete this line.

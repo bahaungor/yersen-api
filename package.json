@@ -1,0 +1,42 @@
+{
+  "name": "yersen-api",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon -L --watch . --watch .env --ext \"js,json\" --exec \"node --env-file-if-exists=.env --import ./instrument.js server.js\"",
+    "predev": "node -e \"const fs=require('fs');if(fs.existsSync('.env'))fs.writeFileSync('.env.example',fs.readFileSync('.env','utf8').replace(/=.*/g,'='))\"",
+    "ddev": "docker build -t yersen-api --target dev . && docker run -it --rm -p 3000:3000 -e OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 -v /usr/src/app/node_modules -v \"%cd%\":/usr/src/app yersen-api",
+    "dbuild": "docker build -t yersen-api --target prod . && docker run -it --rm -p 3000:3000 yersen-api",
+    "lpush": "docker build -t yersen-api --target prod . && docker tag yersen-api localhost:5001/yersen-api:v1 && docker push localhost:5001/yersen-api:v1",
+    "start": "node --import ./instrument.js server.js"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0",
+    "@opentelemetry/core": "^3.2.0",
+    "@opentelemetry/resources": "^3.2.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "@sentry/node": "^11.28.0",
+    "connect-redis": "^11.0.0",
+    "express": "^5.3.0",
+    "express-prom-bundle": "^9.0.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "rate-limit-redis": "^6.0.2",
+    "redis": "^6.4.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0"
+  }
+}

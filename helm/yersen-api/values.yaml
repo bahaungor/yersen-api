@@ -1,0 +1,7 @@
+host: yersen.greenide.com
+port: 3000
+img:
+  repo: localhost:5000/yersen-api
+  tag: v1
+# Only If You Want To Allow Some Domains To Create Account
+allowedEmailDomains: "" # e.g. "toyota.com,greenide.com"

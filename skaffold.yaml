@@ -1,0 +1,33 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: yersen-api
+requires:
+  - configs: [istio-gateway-bootstrap]
+build:
+  artifacts:
+    - image: localhost:5000/yersen-api # Name of img
+      docker:
+        dockerfile: Dockerfile # Dockerfile name
+        target: dev # Build stage
+      sync:
+        manual:
+          - src: '**/*.js' # Anytime JS file change, SYNC container
+            dest: .
+          - src: '**/*.env' # Anytime ENV file change, SYNC container
+            dest: .
+  local:
+    push: false
+manifests:
+  helm:
+    releases:
+      - name: yersen-api
+        chartPath: ./helm/yersen-api
+        namespace: yersen-api
+        valuesFiles:
+          - ./helm/yersen-api/values.yaml
+        # dev image runs as root + needs writable folder for file sync
+        setValues:
+          dev: true
+deploy:
+  helm: {}

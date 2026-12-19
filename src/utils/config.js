@@ -1,0 +1,43 @@
+// Single source of truth for identity values — logger, errorTracker & instrument.js
+// MUST agree or the logs ↔ traces ↔ GlitchTip release pivots silently break
+const PKG_VERSION = (() => {
+  try {
+    return require('../../package.json').version;
+  } catch {
+    return undefined;
+  }
+})();
+
+// FAIL SAFE: default to production so deployment that forgets NODE_ENV never leaks error.stack + filesystem paths
+// to clients (errorHandler gates `details: error.stack` on ENVIRONMENT === 'development').
+// Asymmetric cost: wrong-toward-prod = stacks hidden locally (mild dev annoyance)
+process.env.NODE_ENV ||= 'production'; // Actually Set NODE_ENV to 'production' by Default
+
+module.exports = {
+  SVC_NAME: process.env.SVC_NAME || 'yersen-api', // e.g aspire-api
+  SVC_VERSION: process.env.SERVICE_VERSION || process.env.GIT_SHA || PKG_VERSION || '0.0.0',
+  SVC_NAMESPACE: process.env.SERVICE_NAMESPACE || 'yersen', // e.g aspire (OpenTelemetry Group Field - Same For All)
+  ENVIRONMENT: process.env.NODE_ENV,
+
+  // ONE probe/scrape ignore list for ALL THREE consumers:
+  //   logger.js         autoLogging.ignore
+  //   instrument.js     ignoreIncomingRequestHook   (OTel server spans, any combo)
+  //   errorTracker.js   httpIntegration.ignoreIncomingRequests (Sentry isolation, tracker+tracing)
+  OBS_IGNORED_HTTP_PATHS: ['/health', '/healthz', '/readyz', '/ready', '/metrics'],
+
+  // --- Email ---
+  // smtp://user:pass@host:587 or smtps://…:465.
+  // Not set in development = written to the log
+  SMTP_URL: process.env.SMTP_URL,
+  MAIL_FROM: process.env.MAIL_FROM || 'YERSEN <no-reply@yersen.greenide.com>',
+  CONTACT_TO: process.env.CONTACT_TO || 'crew@greenide.com',
+
+  // --- SESSION AUTHHENTICATION ---
+  SESSION_SECRET: process.env.SESSION_SECRET,
+  SESSION_IDLE_HOURS: Number(process.env.SESSION_IDLE_HOURS || 8),
+  SESSION_MAX_DAYS: Number(process.env.SESSION_MAX_DAYS || 7),
+  APP_ORIGIN: process.env.APP_ORIGIN || 'http://localhost:5173',
+
+  // --- Cloudflare's bot check ---
+  TURNSTILE_SECRET: process.env.TURNSTILE_SECRET,
+};
