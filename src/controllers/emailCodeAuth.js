@@ -10,7 +10,7 @@ const { publicUser, readEmail } = require('./auth');
 const { hasMailServer } = require('../utils/hasMailServer');
 
 const CODE_TTL_SECONDS = 600; // a code works for 10 minutes
-const LOGIN_URL = 'https://aspire.greenide.com/login';
+const LOGIN_URL = 'https://yersen.greenide.com/login';
 const codeKey = (email) => `${KEY_PREFIX}code:${email}`;
 
 // Stored as a keyed hash: someone who can read Valkey can't recover or try codes without SESSION_SECRET

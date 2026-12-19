@@ -25,6 +25,7 @@ const contactRoutes = require('./routes/contact.routes');
 // CONSUME USEFUL MIDDLEWARES
 app.use(requestId); // Must consume before logger
 app.use(httpLogger); // Automatically logs all HTTP reqs/resps
+app.use(express.json()); // req.body for JSON requests (login, saves)
 
 // K8s PROBES — IGNORED BY LOGGING & TRACING BY DESIGN
 app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
@@ -39,10 +40,10 @@ app.use(metricsMiddleware);
 // CONSUME ROUTES YOU HAVE IMPORTED
 const API = '/api/v1'; // the only place the version lives
 app.get('/api/up', (req, res) => res.json({ status: 'ok' })); // UptimeRobot target (public, unversioned)
-app.use(API, routes);
 app.use(API, sameOrigin, session); // CSRF Check Before Everything Else
 app.use(API, authRoutes);          // public: /api/v1/auth/*
 app.use(API, contactRoutes); // Public: /api/v1/contact
+app.use(API, routes);
 
 // CONSUME UNKNOWN ENDPOINT & ERROR HANDLER AT LAST
 app.use(unknownEndpoint);
