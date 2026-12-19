@@ -37,6 +37,7 @@ app.use(metricsMiddleware);
 
 // CONSUME ROUTES YOU HAVE IMPORTED
 const API = '/api/v1'; // the only place the version lives
+app.get('/api/up', (req, res) => res.json({ status: 'ok' })); // UptimeRobot target (public, unversioned)
 app.use(API, routes);
 app.use(API, sameOrigin, session); // CSRF Check Before Everything Else
 app.use(API, authRoutes);          // public: /api/v1/auth/*
