@@ -62,6 +62,52 @@ COPY . .
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
 
 
+# --------------> THE SCRAPER IMAGE (K8s CronJob running src/jobs/)
+# Same app files as prod + real Google Chrome + a fake screen (xvfb). Own image so the API never ships a browser.
+# Placed BEFORE prod on purpose: a `docker build` without --target builds the LAST stage = must stay prod.
+# Build: docker build --target scraper -t yersen-scraper .
+FROM ${NODE_IMAGE} AS scraper
+
+# SCRAPER LAYER 1: OCI labels for provenance
+LABEL org.opencontainers.image.source="https://github.com/bahaungor/yersen-api" \
+      org.opencontainers.image.description="YERSEN scraper jobs" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary"
+
+# SCRAPER LAYER 2: HOME=/tmp: Chrome writes ~/.config etc. and the root filesystem is read-only in K8s (/tmp is a volume)
+ENV NODE_ENV=production BROWSER_CHANNEL=chrome HOME=/tmp
+
+# SCRAPER LAYER 3: Copy dumb-init from base image
+COPY --from=base /usr/bin/dumb-init /usr/bin/dumb-init
+
+# SCRAPER LAYER 4: Real Google Chrome (the site blocks Playwright's test browser) + xvfb/xauth for xvfb-run.
+# apt installs the .deb's own dependencies (fonts, libs). Then same hardening as prod: OS fixes, no npm/npx.
+# ponytail: amd64 only — Google ships no Linux ARM Chrome. ARM nodes: install Debian's "chromium" instead
+# and launch it with executablePath: '/usr/bin/chromium' (untested against the site's bot check).
+ADD https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /tmp/chrome.deb
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends /tmp/chrome.deb xvfb xauth \
+ && rm -rf /var/lib/apt/lists/* /tmp/chrome.deb \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
+# SCRAPER LAYER 5: App files + prod node_modules (playwright included) from build stage, root-owned = read-only for the app
+WORKDIR /usr/src/app
+COPY --from=build /usr/src/app/ ./
+
+# SCRAPER LAYER 6: Non-root, numeric UID (K8s runAsNonRoot can verify). Playwright runs Chrome with --no-sandbox by default
+USER 1000
+
+# SCRAPER LAYER 7: Commit SHA (same as prod)
+ARG GIT_SHA
+ENV GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
+
+# SCRAPER LAYER 8: xvfb-run gives Chrome a virtual screen ("visible" browser = not blocked); -a picks a free display.
+# One image for every shop: the shop is the only argument. K8s CronJob sets it via "args: [migros]".
+# docker run yersen-scraper a101
+ENTRYPOINT ["dumb-init", "--", "xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", "node", "--import", "./instrument.js", "src/jobs/scrape.js"]
+CMD ["carrefoursa"]
+
+
 # --------------> THE PROD IMAGE
 # PROD IMAGE LAYER 1: Fresh slim base (same image as base) — no build artifacts, smallest possible attack surface
 FROM ${NODE_IMAGE} AS prod
@@ -96,7 +142,7 @@ COPY --from=build /usr/src/app/ ./
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
-# PROD IMAGE LAYER 8: Run as "node" (non-root user in base img) — numeric UID so K8s "runAsNonRoot: true" can verify 
+# PROD IMAGE LAYER 8: Run as "node" (non-root user in base img) — numeric UID so K8s "runAsNonRoot: true" can verify
 USER 1000
 
 # PROD IMAGE LAYER 9: Expose ONLY the ports that need to communicate outside the container

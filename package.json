@@ -13,7 +13,9 @@
     "ddev": "docker build -t yersen-api --target dev . && docker run -it --rm -p 3000:3000 -e OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 -v /usr/src/app/node_modules -v \"%cd%\":/usr/src/app yersen-api",
     "dbuild": "docker build -t yersen-api --target prod . && docker run -it --rm -p 3000:3000 yersen-api",
     "lpush": "docker build -t yersen-api --target prod . && docker tag yersen-api localhost:5001/yersen-api:v1 && docker push localhost:5001/yersen-api:v1",
-    "start": "node --import ./instrument.js server.js"
+    "start": "node --import ./instrument.js server.js",
+    "scrape": "node --env-file-if-exists=.env --import ./instrument.js src/jobs/scrape.js",
+    "test:scrapers": "node --env-file-if-exists=.env --test \"src/scrapers/*.test.js\""
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
@@ -22,6 +24,7 @@
     "@opentelemetry/resources": "^3.2.0",
     "@opentelemetry/sdk-node": "^0.303.0",
     "@sentry/node": "^11.28.0",
+    "aws4fetch": "^1.0.20",
     "connect-redis": "^11.0.0",
     "express": "^5.3.0",
     "express-prom-bundle": "^9.0.0",
@@ -31,6 +34,7 @@
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "playwright": "^1.66.1",
     "rate-limit-redis": "^6.0.2",
     "redis": "^6.4.0"
   },

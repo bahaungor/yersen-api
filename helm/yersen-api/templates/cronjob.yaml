@@ -1,0 +1,71 @@
+{{/*
+One CronJob per shop (values.yaml → scraper.shops): own schedule, own retries, a broken shop
+never stops the others. Run one now:
+  kubectl create job --from=cronjob/yersen-api-scrape-migros scrape-now -n yersen-api
+*/}}
+{{- $scraper := .Values.scraper }}
+{{- range $scraper.shops }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $.Chart.Name }}-scrape-{{ .name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: {{ $scraper.timeZone | quote }}
+  concurrencyPolicy: Forbid       # never two runs of the same shop at once (double traffic = blocked)
+  startingDeadlineSeconds: 3600   # cluster was down at start time → still run within the hour, else skip
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2              # retry a failed run twice; the job resumes where it stopped
+      activeDeadlineSeconds: 21600 # hard stop after 6h (~1500 products at human pace ≈ 3h)
+      template:
+        metadata:
+          labels:
+            app: {{ $.Chart.Name }}-scraper
+            shop: {{ .name }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ $.Release.Name }}
+          {{- if not $.Values.dev }}
+          securityContext:
+            runAsNonRoot: true # scraper image runs as USER 1000
+            seccompProfile:
+              type: RuntimeDefault
+          {{- end }}
+          containers:
+          - name: scraper
+            {{- with $scraper.img }}
+            image: "{{ .repo }}:{{ .tag }}"
+            {{- end }}
+            args: [{{ .name | quote }}] # src/jobs/scrape.js <shop> (ENTRYPOINT keeps dumb-init + xvfb-run)
+            {{- if not $.Values.dev }}
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: [ALL] }
+            {{- end }}
+            resources:
+              requests: { cpu: 500m, memory: 1Gi }
+              limits: { memory: 2Gi } # Chrome; OOM-killed = raise this
+            env:
+            - name: SVC_NAME # logs say "yersen-scraper", not "yersen-api"
+              value: yersen-scraper
+            - name: CLOUD_REGION
+              value: eu-frankfurt-1
+            - name: CLOUD_PROVIDER
+              value: Oracle
+            envFrom:
+            - secretRef: {name: yersen-api-glitchtip-credentials}
+            - secretRef: {name: yersen-api-db }
+            - secretRef: {name: yersen-api-r2 } # R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+            volumeMounts:
+            - name: tmp # browser profile, X display, Chrome's HOME — always writable, even in dev
+              mountPath: /tmp
+          volumes:
+          - name: tmp
+            emptyDir: { sizeLimit: 1Gi }
+{{- end }}

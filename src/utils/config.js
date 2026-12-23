@@ -44,4 +44,13 @@ module.exports = {
 
   // --- Cloudflare's bot check ---
   TURNSTILE_SECRET: process.env.TURNSTILE_SECRET,
+
+  // --- Scraper job (src/jobs/) ---
+  // Installed browser to drive: 'chrome' (container) or 'msedge' (Windows without Chrome)
+  BROWSER_CHANNEL: process.env.BROWSER_CHANNEL || 'chrome',
+  // Cloudflare R2 bucket for product images (R2 → Manage API tokens → Object Read & Write)
+  R2_ENDPOINT: process.env.R2_ENDPOINT, // https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+  R2_BUCKET: process.env.R2_BUCKET,
+  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
 };
