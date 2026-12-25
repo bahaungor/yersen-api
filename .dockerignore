@@ -87,3 +87,6 @@ out/
 # Test / Coverage
 coverage/
 *.snap
+
+# Project Files
+scrape-output/

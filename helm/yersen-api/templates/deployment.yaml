@@ -17,26 +17,22 @@ spec:
         prometheus.io/path: "/metrics"
     spec:
       serviceAccountName: {{ .Release.Name }}
-      {{- if not .Values.dev }}
       securityContext:
         runAsNonRoot: true # prod image runs as USER 1000
         seccompProfile:
           type: RuntimeDefault
-      {{- end }}
       containers:
       - name: {{ .Chart.Name }}
         {{- with .Values.img}}
         image: "{{ .repo}}:{{ .tag }}"
         {{- end }}
-        {{- if not .Values.dev }}
         securityContext:
-          readOnlyRootFilesystem: true
+          readOnlyRootFilesystem: {{ not .Values.dev }} # dev: Skaffold's file sync must write
           allowPrivilegeEscalation: false
           capabilities: { drop: [ALL] }
         volumeMounts:
         - name: tmp
           mountPath: /tmp
-        {{- end }}
         ports:
         - containerPort: {{ .Values.port }}
         env:
@@ -62,8 +58,6 @@ spec:
         - secretRef: {name: yersen-api-smtp }
         - secretRef: {name: yersen-api-session }
         - secretRef: {name: yersen-api-turnstile }
-      {{- if not .Values.dev }}
       volumes:
       - name: tmp
         emptyDir: {}
-      {{- end }}

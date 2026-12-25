@@ -92,3 +92,5 @@ out/
 coverage/
 *.snap
 
+# Project Files
+scrape-output/
