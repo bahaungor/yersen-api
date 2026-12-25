@@ -33,6 +33,6 @@ exports.list = async (req, res) => {
 exports.get = async (req, res) => {
   // ids are numbers: anything else can't exist (and would crash the SQL cast)
   const product = /^\d{1,18}$/.test(req.params.id) && (await products.findById(req.params.id));
-  if (!product) throw new AppError('Product not found', 404);
+  if (!product) throw new AppError('Product not found', 404, { code: 'PRODUCT_NOT_FOUND' }); // code = message is for users
   res.json({ ...present(product), history: product.history.map(present) });
 };

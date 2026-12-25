@@ -37,7 +37,7 @@ jobs:
           node-version: 26 # must match NODE_IMAGE in the Dockerfile
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx eslint . || true # Don't let eslint to be a blocker
+      # - run: npx eslint . || true # Don't let eslint to be a blocker
       # Scraper parsing tests on saved sample pages (no real shops). GitHub's runner has Google Chrome preinstalled
       - run: npm run test:scrapers
       # - run: npm run build        # If you have build step like webpack
