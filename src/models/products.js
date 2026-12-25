@@ -64,3 +64,39 @@ exports.save = async (p) => {
     client.release();
   }
 };
+
+// ---------- Reads for the API (controllers/products.js) ----------
+
+// Turkish-friendly "contains": ignores case AND accents → "cikolata" finds "Çikolata", "isik" finds "IŞIK".
+// chr(775) = the dot some databases leave after lowercasing "İ"; no partner in the 2nd list = removed
+// ponytail: scans every row (fine for thousands); add a pg_trgm index on this expression if search gets slow
+const fold = (sql) => `translate(lower(${sql}), 'ıçğöşü' || chr(775), 'icgosu')`;
+
+// price::float8: NUMERIC arrives as a string ("59.90"); id::text: BIGINT does too, keep it text on purpose
+const LIST_COLS = `id::text, source AS shop, name, brand, price::float8 AS price, currency, image_key AS "imageKey"`;
+
+// q '' = no search, shop '' = every shop
+exports.list = async ({ q, shop, limit, offset }) =>
+  (await pool.query(
+    `SELECT ${LIST_COLS} FROM products
+     WHERE ${fold("name || ' ' || coalesce(brand, '')")} LIKE '%' || ${fold('$1')} || '%'
+       AND ($2 = '' OR source = $2)
+     ORDER BY name, id LIMIT $3 OFFSET $4`,
+    [q, shop, limit, offset],
+  )).rows;
+
+// → current state + every version (newest first) | null
+exports.findById = async (id) => {
+  const product = (await pool.query(
+    `SELECT ${LIST_COLS}, url, ingredients, info, nutrition, scraped_at AS "lastSeenAt" FROM products WHERE id = $1`,
+    [id],
+  )).rows[0];
+  if (!product) return null;
+  const history = (await pool.query(
+    `SELECT name, brand, price::float8 AS price, currency, ingredients, info, nutrition, image_key AS "imageKey",
+       first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"
+     FROM product_versions WHERE product_id = $1 ORDER BY first_seen_at DESC, id DESC`,
+    [id],
+  )).rows;
+  return { ...product, history };
+};

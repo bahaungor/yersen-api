@@ -32,9 +32,14 @@ ENV NODE_ENV=development PORT=3000
 EXPOSE ${PORT}
 
 # DEV IMAGE LAYER 4: Needed for Skaffold's initial build even though file sync overlays it afterwards
-COPY . .
+# Owned by "node": file sync runs as that user and must be able to overwrite the files
+RUN chown node:node .
+COPY --chown=node:node . .
 
-# DEV IMAGE LAYER 5: Set the default command for starting container with "docker run"
+# DEV IMAGE LAYER 5: Run as "node", same as prod, so the namespace's "restricted" rule accepts it
+USER 1000
+
+# DEV IMAGE LAYER 6: Set the default command for starting container with "docker run"
 # ENTRYPOINT + CMD split: dumb-init stays PID 1 even if K8s overrides args.
 # In K8s manifests, override via "args:" only - "command:" would bypass dumb-init.
 # nosemgrep
@@ -63,7 +68,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
 
 
 # --------------> THE SCRAPER IMAGE (K8s CronJob running src/jobs/)
-# Same app files as prod + real Google Chrome + a fake screen (xvfb). Own image so the API never ships a browser.
+# Same app files as prod + Chromium + a fake screen (xvfb). Own image so the API never ships a browser.
 # Placed BEFORE prod on purpose: a `docker build` without --target builds the LAST stage = must stay prod.
 # Build: docker build --target scraper -t yersen-scraper .
 FROM ${NODE_IMAGE} AS scraper
@@ -73,27 +78,25 @@ LABEL org.opencontainers.image.source="https://github.com/bahaungor/yersen-api" 
       org.opencontainers.image.description="YERSEN scraper jobs" \
       org.opencontainers.image.licenses="LicenseRef-Proprietary"
 
-# SCRAPER LAYER 2: HOME=/tmp: Chrome writes ~/.config etc. and the root filesystem is read-only in K8s (/tmp is a volume)
-ENV NODE_ENV=production BROWSER_CHANNEL=chrome HOME=/tmp
+# SCRAPER LAYER 2: HOME=/tmp: the browser writes ~/.config etc. and the root filesystem is read-only in K8s (/tmp is a volume)
+ENV NODE_ENV=production BROWSER_PATH=/usr/bin/chromium HOME=/tmp
 
 # SCRAPER LAYER 3: Copy dumb-init from base image
 COPY --from=base /usr/bin/dumb-init /usr/bin/dumb-init
 
-# SCRAPER LAYER 4: Real Google Chrome (the site blocks Playwright's test browser) + xvfb/xauth for xvfb-run.
-# apt installs the .deb's own dependencies (fonts, libs). Then same hardening as prod: OS fixes, no npm/npx.
-# ponytail: amd64 only — Google ships no Linux ARM Chrome. ARM nodes: install Debian's "chromium" instead
-# and launch it with executablePath: '/usr/bin/chromium' (untested against the site's bot check).
-ADD https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /tmp/chrome.deb
+# SCRAPER LAYER 4: Debian's Chromium (the site blocks Playwright's test browser; Google Chrome has no ARM build,
+# Debian's chromium has both = same browser on dev and the ARM prod nodes) + fonts + xvfb/xauth for xvfb-run.
+# Then same hardening as prod: OS fixes, no npm/npx.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
- && apt-get install -y --no-install-recommends /tmp/chrome.deb xvfb xauth \
- && rm -rf /var/lib/apt/lists/* /tmp/chrome.deb \
+ && apt-get install -y --no-install-recommends chromium fonts-liberation xvfb xauth \
+ && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # SCRAPER LAYER 5: App files + prod node_modules (playwright included) from build stage, root-owned = read-only for the app
 WORKDIR /usr/src/app
 COPY --from=build /usr/src/app/ ./
 
-# SCRAPER LAYER 6: Non-root, numeric UID (K8s runAsNonRoot can verify). Playwright runs Chrome with --no-sandbox by default
+# SCRAPER LAYER 6: Non-root, numeric UID (K8s runAsNonRoot can verify). Playwright runs Chromium with --no-sandbox by default
 USER 1000
 
 # SCRAPER LAYER 7: Commit SHA (same as prod)
@@ -101,7 +104,7 @@ ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 LABEL org.opencontainers.image.revision=$GIT_SHA
 
-# SCRAPER LAYER 8: xvfb-run gives Chrome a virtual screen ("visible" browser = not blocked); -a picks a free display.
+# SCRAPER LAYER 8: xvfb-run gives the browser a virtual screen ("visible" browser = not blocked); -a picks a free display.
 # One image for every shop: the shop is the only argument. K8s CronJob sets it via "args: [migros]".
 # docker run yersen-scraper a101
 ENTRYPOINT ["dumb-init", "--", "xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", "node", "--import", "./instrument.js", "src/jobs/scrape.js"]

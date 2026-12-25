@@ -46,8 +46,14 @@ module.exports = {
   TURNSTILE_SECRET: process.env.TURNSTILE_SECRET,
 
   // --- Scraper job (src/jobs/) ---
-  // Installed browser to drive: 'chrome' (container) or 'msedge' (Windows without Chrome)
-  BROWSER_CHANNEL: process.env.BROWSER_CHANNEL || 'chrome',
+  // Browser Playwright drives (spread into launch options). NOT Playwright's own test browser (sites block it).
+  // BROWSER_PATH: a browser file (container: Debian's chromium, exists for ARM + Intel)
+  // else BROWSER_CHANNEL: an installed browser - 'chrome' (default) or 'msedge' (Windows without Chrome)
+  BROWSER: process.env.BROWSER_PATH
+    ? { executablePath: process.env.BROWSER_PATH }
+    : { channel: process.env.BROWSER_CHANNEL || 'chrome' },
+  // Public address of the R2 bucket: the API turns stored keys into image links with it
+  FILES_URL: process.env.FILES_URL || 'https://yersen-files.greenide.com',
   // Cloudflare R2 bucket for product images (R2 → Manage API tokens → Object Read & Write)
   R2_ENDPOINT: process.env.R2_ENDPOINT, // https://<ACCOUNT_ID>.r2.cloudflarestorage.com
   R2_BUCKET: process.env.R2_BUCKET,

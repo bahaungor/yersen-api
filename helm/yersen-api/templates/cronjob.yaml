@@ -30,24 +30,20 @@ spec:
         spec:
           restartPolicy: Never
           serviceAccountName: {{ $.Release.Name }}
-          {{- if not $.Values.dev }}
           securityContext:
             runAsNonRoot: true # scraper image runs as USER 1000
             seccompProfile:
               type: RuntimeDefault
-          {{- end }}
           containers:
           - name: scraper
             {{- with $scraper.img }}
             image: "{{ .repo }}:{{ .tag }}"
             {{- end }}
             args: [{{ .name | quote }}] # src/jobs/scrape.js <shop> (ENTRYPOINT keeps dumb-init + xvfb-run)
-            {{- if not $.Values.dev }}
             securityContext:
               readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
               capabilities: { drop: [ALL] }
-            {{- end }}
             resources:
               requests: { cpu: 500m, memory: 1Gi }
               limits: { memory: 2Gi } # Chrome; OOM-killed = raise this

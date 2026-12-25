@@ -30,8 +30,7 @@ manifests:
         namespace: yersen-api
         valuesFiles:
           - ./helm/yersen-api/values.yaml
-        # dev image runs as root + needs writable folder for file sync
         setValues:
-          dev: true
+          dev: true # writable folder for file sync
 deploy:
   helm: {}

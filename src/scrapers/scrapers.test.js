@@ -1,4 +1,4 @@
-// Run: npm run test:scrapers   (needs the browser from BROWSER_CHANNEL: Chrome, or msedge on Windows)
+// Run: npm run test:scrapers   (needs Chrome, or BROWSER_CHANNEL=msedge on Windows - see config.js BROWSER)
 // Serves tiny local copies of each shop's page STRUCTURE — never touches the real sites.
 // A shop redesign shows up in production as low-coverage / missing-field alerts; copy the new
 // markup pattern into a fixture here, make it pass, and every shop stays covered.
@@ -6,18 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
 const { chromium } = require('playwright');
-const { BROWSER_CHANNEL } = require('../utils/config');
-const {
-  open,
-  collectByPages,
-  collectByScroll,
-  readPage,
-  toProduct,
-  parseNumber,
-  normalizeNutrition,
-  biggestImage,
-  contentHash,
-} = require('./common');
+const { BROWSER } = require('../utils/config');
+const { open, collectByPages, collectByScroll, readPage, toProduct, parseNumber, normalizeNutrition, biggestImage, contentHash } = require('./common');
 const carrefoursa = require('./carrefoursa');
 const migros = require('./migros');
 const a101 = require('./a101');
@@ -40,39 +30,18 @@ test('nutrition gets the same keys whatever the shop calls them', () => {
       ['Yağ (g)', '13', '19'],
       ['Şekerler (g)', '3.2', '4'],
     ]),
-    {
-      energyKcal: { per100: 413, ra: 21 },
-      saturatedFat: { per100: 1.8, ra: 9 },
-      fat: { per100: 13, ra: 19 },
-      sugars: { per100: 3.2, ra: 4 },
-    },
+    { energyKcal: { per100: 413, ra: 21 }, saturatedFat: { per100: 1.8, ra: 9 }, fat: { per100: 13, ra: 19 }, sugars: { per100: 3.2, ra: 4 } },
   );
-  assert.deepEqual(
-    normalizeNutrition([
-      ['Enerji(kj)', '2238,00'],
-      ['Şeker(g)', '0,70'],
-      ['Trans Yağ(g)', '0,19'],
-    ]),
-    {
-      energyKj: { per100: 2238 },
-      sugars: { per100: 0.7 },
-      transFat: { per100: 0.19 },
-    },
-  );
+  assert.deepEqual(normalizeNutrition([['Enerji(kj)', '2238,00'], ['Şeker(g)', '0,70'], ['Trans Yağ(g)', '0,19']]), {
+    energyKj: { per100: 2238 },
+    sugars: { per100: 0.7 },
+    transFat: { per100: 0.19 },
+  });
   assert.equal(normalizeNutrition([]), null);
 });
 
 test('fingerprint: same data = same, any tracked change = different', () => {
-  const p = {
-    name: 'A',
-    brand: 'B',
-    price: 10,
-    currency: 'TRY',
-    ingredients: 'x',
-    info: { a: '1', b: '2' },
-    nutrition: { fat: { per100: 1 } },
-    imageKey: 'k',
-  };
+  const p = { name: 'A', brand: 'B', price: 10, currency: 'TRY', ingredients: 'x', info: { a: '1', b: '2' }, nutrition: { fat: { per100: 1 } }, imageKey: 'k' };
   assert.equal(contentHash(p), contentHash({ ...p, info: { b: '2', a: '1' } })); // key order doesn't matter
   assert.equal(contentHash(p), contentHash({ ...p, url: 'other-category-url' })); // untracked fields don't matter
   assert.notEqual(contentHash(p), contentHash({ ...p, price: 10.5 }));
@@ -130,30 +99,19 @@ const PAGES = {
       more();
       addEventListener('scroll', () => { if (innerHeight + scrollY > document.body.scrollHeight - 2500) setTimeout(more, 300); });
     </script>`,
-  '/blocked':
-    '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>',
+  '/blocked': '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>',
 };
-const IMAGES = {
-  '/img/small.jpg': 100,
-  '/img/big.jpg': 5000,
-  '/img/thumb.jpg': 50,
-  '/img/unrelated.jpg': 99999,
-};
+const IMAGES = { '/img/small.jpg': 100, '/img/big.jpg': 5000, '/img/thumb.jpg': 50, '/img/unrelated.jpg': 99999 };
 
 test('reads listings and product pages of every shop layout', async (t) => {
   const server = http.createServer((req, res) => {
-    if (IMAGES[req.url])
-      return res
-        .writeHead(200, { 'content-type': 'image/jpeg' })
-        .end(Buffer.alloc(IMAGES[req.url]));
+    if (IMAGES[req.url]) return res.writeHead(200, { 'content-type': 'image/jpeg' }).end(Buffer.alloc(IMAGES[req.url]));
     const path = req.url.startsWith('/scroll') ? '/scroll' : req.url;
-    res
-      .writeHead(PAGES[path] ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' })
-      .end(PAGES[path] ?? '<h1>404</h1>');
+    res.writeHead(PAGES[path] ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' }).end(PAGES[path] ?? '<h1>404</h1>');
   });
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ channel: BROWSER_CHANNEL });
+  const browser = await chromium.launch(BROWSER);
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   t.after(() => Promise.all([browser.close(), server.close()]));
@@ -163,29 +121,26 @@ test('reads listings and product pages of every shop layout', async (t) => {
     return { raw, product: toProduct(raw) };
   };
 
-  await t.test(
-    'CarrefourSA: page numbers, ids from URL, lowest price, <strong> block labels',
-    async () => {
-      const found = await collectByPages(page, `${base}/c`, carrefoursa);
-      assert.deepEqual([...found.keys()], ['1', '2', '3']);
-      assert.equal(found.get('1'), `${base}/a-p-1`); // query dropped
-      await open(page, `${base}/c?q=%3Arelevance&page=1`);
-      assert.equal(await carrefoursa.expectedCount(page), 3);
+  await t.test('CarrefourSA: page numbers, ids from URL, lowest price, <strong> block labels', async () => {
+    const found = await collectByPages(page, `${base}/c`, carrefoursa);
+    assert.deepEqual([...found.keys()], ['1', '2', '3']);
+    assert.equal(found.get('1'), `${base}/a-p-1`); // query dropped
+    await open(page, `${base}/c?q=%3Arelevance&page=1`);
+    assert.equal(await carrefoursa.expectedCount(page), 3);
 
-      const { raw, product } = await read('/carrefour-product');
-      assert.deepEqual(product, {
-        name: 'Fellas Nohut Cipsi 50 g',
-        brand: 'FELLAS',
-        price: 49.95, // card price, not the 9,95 of a "similar products" box further away
-        currency: 'TRY',
-        ingredients: 'Nohut unu (%49), tuz',
-        info: { 'Menşei Ülke': 'Türkiye', 'Muhafaza Şartları': 'Serin yerde.' },
-        nutrition: { energyKcal: { per100: 413, ra: 21 }, salt: { per100: 0.8, ra: 14 } },
-      });
-      const image = await biggestImage(ctx, raw.imageUrls);
-      assert.equal(image.body.length, 5000); // zoom image; the unrelated big logo is never a candidate
-    },
-  );
+    const { raw, product } = await read('/carrefour-product');
+    assert.deepEqual(product, {
+      name: 'Fellas Nohut Cipsi 50 g',
+      brand: 'FELLAS',
+      price: 49.95, // card price, not the 9,95 of a "similar products" box further away
+      currency: 'TRY',
+      ingredients: 'Nohut unu (%49), tuz',
+      info: { 'Menşei Ülke': 'Türkiye', 'Muhafaza Şartları': 'Serin yerde.' },
+      nutrition: { energyKcal: { per100: 413, ra: 21 }, salt: { per100: 0.8, ra: 14 } },
+    });
+    const image = await biggestImage(ctx, raw.imageUrls);
+    assert.equal(image.body.length, 5000); // zoom image; the unrelated big logo is never a candidate
+  });
 
   await t.test('Migros: JSON-LD first, <p><strong> labels, 2-column table', async () => {
     const { raw, product } = await read('/migros-product');
@@ -220,30 +175,18 @@ test('reads listings and product pages of every shop layout', async (t) => {
     });
   });
 
-  await t.test(
-    'infinite scroll that removes old items and changes the address (A101)',
-    async () => {
-      const found = await collectByScroll(page, `${base}/scroll`, a101);
-      assert.equal(found.size, 60);
-      assert.ok(page.url().endsWith('/scroll/cips')); // address changed under us — didn't matter
-      assert.equal(await a101.expectedCount(page), 60); // 40 + 20 from the subcategory buttons
-    },
-  );
-
-  await t.test('blocked page stops the run', async () => {
-    await assert.rejects(open(page, `${base}/blocked`), {
-      name: 'Error',
-      message: /Blocked by the site/,
-    });
+  await t.test('infinite scroll that removes old items and changes the address (A101)', async () => {
+    const found = await collectByScroll(page, `${base}/scroll`, a101);
+    assert.equal(found.size, 60);
+    assert.ok(page.url().endsWith('/scroll/cips')); // address changed under us — didn't matter
+    assert.equal(await a101.expectedCount(page), 60); // 40 + 20 from the subcategory buttons
   });
 
-  await t.test(
-    'no price on the page = layout changed = error, not a silent empty row',
-    async () => {
-      assert.throws(
-        () => toProduct({ name: 'X', prices: [], ldPrice: null, info: {}, nutritionRows: [] }),
-        /layout change/,
-      );
-    },
-  );
+  await t.test('blocked page stops the run', async () => {
+    await assert.rejects(open(page, `${base}/blocked`), { name: 'Error', message: /Blocked by the site/ });
+  });
+
+  await t.test('no price on the page = layout changed = error, not a silent empty row', async () => {
+    assert.throws(() => toProduct({ name: 'X', prices: [], ldPrice: null, info: {}, nutritionRows: [] }), /layout change/);
+  });
 });

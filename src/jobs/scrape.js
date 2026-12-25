@@ -1,6 +1,7 @@
 // JOB (not part of the API server): node src/jobs/scrape.js <shop>   (shop = carrefoursa | migros | a101)
 // Each shop runs as its own K8s CronJob (helm/yersen-api/templates/cronjob.yaml), image = Dockerfile "scraper".
 // Local: npm run scrape -- migros   (BROWSER_CHANNEL=msedge in .env on Windows without Chrome)
+// Try without DB/R2: npm run scrape -- migros --dry-run   → products go to the log, files to ./scrape-output/
 //
 // Why a real, VISIBLE browser: shops sit behind bot protection. Plain HTTP (fetch/Scrapy) and
 // Playwright's test Chromium get blocked; real Chrome/Edge with automation flags hidden gets through.
@@ -16,11 +17,28 @@ const { createHash } = require('node:crypto');
 const { gzipSync } = require('node:zlib');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { BROWSER_CHANNEL } = require('../utils/config');
+const { BROWSER } = require('../utils/config');
 const { logger, flushLogger } = require('../utils/logger');
 const { pool } = require('../utils/db');
-const products = require('../models/products');
-const { putObject } = require('../utils/r2');
+const { mkdir, writeFile } = require('node:fs/promises');
+
+// Dry run: explicit flag only. Missing DB/R2 settings in the cluster must crash, not silently save nothing
+const DRY_RUN = process.argv.includes('--dry-run');
+const OUT = path.resolve('scrape-output');
+const { products, putObject } = DRY_RUN
+  ? {
+      products: {
+        scrapedSince: async () => new Set(), // no resume
+        current: async () => null, // every product looks new
+        save: async (p) => (logger.info({ 'event.name': 'scrape.dry_run', product: p }, `[dry run] ${p.name}`), true),
+      },
+      putObject: async (key, body) => {
+        const file = path.join(OUT, key);
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, body);
+      },
+    }
+  : { products: require('../models/products'), putObject: require('../utils/r2').putObject };
 const { BlockedError, open, collectByPages, collectByScroll, readPage, toProduct, biggestImage, contentHash, sleep } = require('../scrapers/common');
 
 const SHOPS = {
@@ -44,7 +62,7 @@ const main = async (shopName) => {
   const done = await products.scrapedSince(shop.source, RESUME_HOURS);
 
   const ctx = await chromium.launchPersistentContext(path.join(os.tmpdir(), `scraper-${shop.source}`), {
-    channel: BROWSER_CHANNEL, // real Chrome (container) / Edge (Windows dev) — NOT Playwright's test browser
+    ...BROWSER, // Chromium (container) / Chrome / Edge (Windows dev) — see config.js
     headless: false, // headless gets blocked; container runs it on a fake screen (xvfb-run)
     locale: 'tr-TR',
     viewport: { width: 1600, height: 900 },
@@ -154,7 +172,7 @@ const main = async (shopName) => {
 // Same bound as server.js: an unreachable OTel collector must not hang the exit
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(r, ms).unref())]);
 
-main(process.argv[2])
+main(process.argv.slice(2).find((a) => !a.startsWith('--')))
   .catch((err) => {
     process.exitCode = 1;
     const trackerEventId = errorTracker.captureException(err, { mechanism: { type: 'job', handled: false } });
