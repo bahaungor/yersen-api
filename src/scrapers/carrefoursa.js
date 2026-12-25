@@ -17,7 +17,8 @@ module.exports = {
     'https://www.carrefoursa.com/cikolata/c/1507',
   ],
   productLink: /-p-(\d+)(?:[/?#]|$)/, // .../fellas-nohut-cipsi-50-g-p-30506057
-  // ?page=N works here (tested; page 0 and 1 are both the first page) — steadier than scrolling
-  pageUrl: (url, n) => `${url}?q=%3Arelevance&page=${n}`,
-  expectedCount: (page) => countIn(page, 'body', /([\d.]+)\s*ürün bulundu/i), // "111 ürün bulundu"
+  // Page numbers are in the address: steadier than scrolling. Was ?q=%3Arelevance&page=N until the
+  // Dec 2026 redesign; the old address now silently returns page 1 again
+  pageUrl: (url, n) => `${url}?sayfa=${n}`,
+  expectedCount: (page) => countIn(page, 'body', /([\d.]+)\s*ürün/i), // "113 ürün" (was "111 ürün bulundu")
 };
