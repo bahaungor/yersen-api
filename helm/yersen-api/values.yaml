@@ -5,3 +5,19 @@ img:
   tag: v1
 # Only If You Want To Allow Some Domains To Create Account
 allowedEmailDomains: "" # e.g. "toyota.com,greenide.com"
+
+# Scrapers (templates/cronjob.yaml): one CronJob per shop. Categories live in src/scrapers/<shop>.js
+scraper:
+  timeZone: Europe/Istanbul # the shops' time zone (prices change overnight)
+  img:
+    repo: localhost:5000/yersen-scraper
+    tag: v1
+  # name = src/scrapers/<name>.js. Monthly, on the 1st (product ranges change slowly).
+  # Tracking promotions/prices closely? Weekly = "17 3 * * 1" (Mondays). Unchanged products cost no storage
+  shops:
+    - name: carrefoursa
+      schedule: "17 3 1 * *"
+    - name: migros
+      schedule: "47 3 1 * *"
+    - name: a101
+      schedule: "17 4 1 * *"

@@ -21,6 +21,7 @@ concurrency:
 
 env:
   IMAGE_NAME: yersen-api
+  SCRAPER_IMAGE_NAME: yersen-scraper # same repo + commit, Dockerfile target "scraper"
   CHART_DIR: helm/yersen-api
 
 jobs:
@@ -36,9 +37,10 @@ jobs:
           node-version: 26 # must match NODE_IMAGE in the Dockerfile
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx eslint . || true # Don't let eslint to be a blocker
+      # - run: npx eslint . || true # Don't let eslint to be a blocker
+      # Scraper parsing tests on saved sample pages (no real shops). GitHub's runner has Google Chrome preinstalled
+      - run: npm run test:scrapers
       # - run: npm run build        # If you have build step like webpack
-      # - run: npm test             # once you have tests
 
   image:
     needs: verify
@@ -50,6 +52,7 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.name.outputs.image }}
+      scraper: ${{ steps.name.outputs.scraper }}
       digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +60,9 @@ jobs:
           persist-credentials: false
       - id: name
         # ,, → Bash Parameter Syntax (ghcr.io requires lowercase names)
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "scraper=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${SCRAPER_IMAGE_NAME}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -81,6 +86,22 @@ jobs:
           # SBOM + provenance already done here (no Syft needed)
           provenance: mode=max
           sbom: true
+      # Same as above, scraper target. Own cache "scope" so the two builds don't overwrite each other's cache
+      - id: build-scraper
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: scraper
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.name.outputs.scraper }}:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=scraper
+          cache-to: type=gha,mode=max,scope=scraper
+          no-cache-filters: scraper # always rebuild = latest OS + Chromium security fixes
+          provenance: mode=max
+          sbom: true
 
   deploy:
     needs: image
@@ -92,11 +113,15 @@ jobs:
         with:
           ref: main
           persist-credentials: true # needed: this job pushes deploy commit
-      - name: Point prod at the new image
+      - name: Point prod at the new images
         env:
           IMAGE: ${{ needs.image.outputs.image }}
+          SCRAPER: ${{ needs.image.outputs.scraper }}
           TAG: ${{ github.sha }}
-        run: yq -i '.img.repo = strenv(IMAGE) | .img.tag = strenv(TAG)' "$CHART_DIR/values-prod.yaml" # Bump Image Tag Here
+        # Bump Image Tags Here (API + scraper CronJobs)
+        run: |
+          yq -i '.img.repo = strenv(IMAGE) | .img.tag = strenv(TAG)
+            | .scraper.img.repo = strenv(SCRAPER) | .scraper.img.tag = strenv(TAG)' "$CHART_DIR/values-prod.yaml"
       - name: Commit and push (this commit is the deployment)
         run: |
           git diff --quiet && { echo "Already deployed"; exit 0; }

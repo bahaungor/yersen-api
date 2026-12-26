@@ -16,6 +16,10 @@ build:
             dest: .
           - src: '**/*.env' # Anytime ENV file change, SYNC container
             dest: .
+    - image: localhost:5000/yersen-scraper # CronJob image (no file sync: a job is a fresh pod each run)
+      docker:
+        dockerfile: Dockerfile
+        target: scraper
   local:
     push: false
 manifests:
@@ -26,8 +30,7 @@ manifests:
         namespace: yersen-api
         valuesFiles:
           - ./helm/yersen-api/values.yaml
-        # dev image runs as root + needs writable folder for file sync
         setValues:
-          dev: true
+          dev: true # writable folder for file sync
 deploy:
   helm: {}
