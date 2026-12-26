@@ -11,12 +11,14 @@ const {
   open,
   collectByPages,
   collectByScroll,
-  readPage,
+  readProduct,
   toProduct,
   parseNumber,
   normalizeNutrition,
   biggestImage,
   contentHash,
+  labelHash,
+  unshout,
 } = require('./common');
 const carrefoursa = require('./carrefoursa');
 const migros = require('./migros');
@@ -71,13 +73,7 @@ test('nutrition gets the same keys whatever the shop calls them', () => {
     { energyKcal: { per100: 497, ra: 6 }, fat: { per100: 26, ra: 9 } },
   );
   // per-portion column and no RA column: no ra at all (not the portion value)
-  assert.deepEqual(
-    normalizeNutrition([
-      ['', '100 g', '1 porsiyon'],
-      ['Enerji (kcal)', '497', '124'],
-    ]),
-    { energyKcal: { per100: 497 } },
-  );
+  assert.deepEqual(normalizeNutrition([['', '100 g', '1 porsiyon'], ['Enerji (kcal)', '497', '124']]), { energyKcal: { per100: 497 } });
 });
 
 test('fingerprint: same data = same, any tracked change = different', () => {
@@ -125,7 +121,10 @@ const PAGES = {
     <table><thead><tr><th>Besin Öğeleri</th><th>100 g/ml </th></tr></thead>
       <tbody><tr><td>Enerji(kcal)</td><td>535,00</td></tr><tr><td>Yağ(g)</td><td>35,00</td></tr></tbody></table>`,
   // A101: brand link /markalar/, ₺ prices, labels as <h2> + <p>, <strong>Label:</strong> lines, table without header
-  '/a101-product': `<div><div><a href="/kapida/markalar/ulker">ÜLKER</a><h1>Ülker Sütlü Çikolata 60 G</h1></div><div><span>₺39,50</span><span>10 TL Sepette</span><span>₺79,50</span></div></div>
+  // Hidden JSON-LD price is wrong (as on A101: ₺4,25 for a ₺18,50 item); the shown price is drawn a moment later
+  '/a101-product': `<script type="application/ld+json">{"@type":"Product","name":"Ülker Sütlü Çikolata 60 G","offers":{"price":"4.25","priceCurrency":"TRY"}}</script>
+    <div><div><a href="/kapida/markalar/ulker">ÜLKER</a><h1>Ülker Sütlü Çikolata 60 G</h1></div><div id="price"></div></div>
+    <script>setTimeout(() => { document.getElementById('price').innerHTML = '<span>₺39,50</span><span>10 TL Sepette</span><span>₺79,50</span>'; }, 1000)</script>
     <img alt="Ülker Sütlü Çikolata 60 G ürün görseli" src="/img/thumb.jpg">
     <div><h1>Ülker Sütlü Çikolata 60 Gr</h1><p>Açıklama...</p>
       <h2>Saklama Koşulları</h2><p>Kuru ve serin bir ortamda muhafaza ediniz.</p>
@@ -137,7 +136,7 @@ const PAGES = {
   // A101-like infinite scroll: products appear while scrolling, off-screen ones are REMOVED,
   // and the address changes as sections pass (like a101.com.tr)
   '/scroll': `<main><nav aria-label="Alt kategoriler"><button>Çikolata (40)</button><button>Cips (20)</button></nav>
-    <h1>Atıştırmalık</h1><div id="list"></div><div style="height:2000px"></div></main>
+    <h1>Atıştırmalık</h1><h2>Çikolata (40 Ürün)</h2><h2>Cips (20 Ürün)</h2><div id="list"></div><div style="height:2000px"></div></main>
     <script>
       let next = 1;
       const more = () => {
@@ -147,12 +146,43 @@ const PAGES = {
         history.replaceState(null, '', next > 40 ? '/scroll/cips' : '/scroll/cikolata');
       };
       more();
-      addEventListener('scroll', () => { if (innerHeight + scrollY > document.body.scrollHeight - 2500) setTimeout(more, 300); });
+      addEventListener('scroll', () => {
+        document.querySelector('nav')?.remove(); // subcategory buttons disappear once you scroll, as on A101
+        if (innerHeight + scrollY > document.body.scrollHeight - 2500) setTimeout(more, 300);
+      });
     </script>`,
   // Product list drawn by JavaScript after the page loads
   '/late?sayfa=1': `<h1>Bar ve Gofret</h1><aside><div>3 ürün</div><div>Kategoriler</div></aside><div id="list"></div>
     <script>setTimeout(() => { document.getElementById('list').innerHTML = '<a href="/x-p-11">x</a><a href="/y-p-12">y</a><a href="/z-p-13">z</a>'; }, 1500);</script>`,
+  // Page that reloads itself to another address right after opening (seen on CarrefourSA sakizlar)
+  '/hop?sayfa=1': `<h1>Sakızlar</h1><script>setTimeout(() => location.replace('/hop?sayfa=1&x=1'), 300);</script>`,
+  '/hop?sayfa=1&x=1': `<h1>Sakızlar</h1><div id="list"></div><script>setTimeout(() => { document.getElementById('list').innerHTML = '<a href="/s-p-21">s</a>'; }, 1500);</script>`,
   '/late?sayfa=2': '<h1>Bar ve Gofret</h1><div>3 ürün</div>',
+  // Migros (migros.com.tr): hex ids, ?sayfa=N ending on a "sonuç bulamadık" page without count, price drawn
+  // after load with "TL" in its own tag, default tab varies, tab content exists only while that tab is open
+  '/m?sayfa=1': '<main><h1>Atıştırmalık</h1><div>2 ürün</div><a href="/biscolata-stix-p-6afb63">a</a><a href="/biscolata-stix-pirinc-p-6afb64">b</a></main>',
+  '/m?sayfa=2': '<main><h1>Atıştırmalık</h1><p>Üzgünüz sonuç bulamadık :(</p></main>',
+  '/m-product': `<header>Sepetim <span>0,00 TL</span></header>
+    <main><h1>Biscolata Stix Hindistan Cevizli 36 G</h1><h2><a href="/biscolata-b-227">Biscolata</a></h2><div id="price"></div>
+    <div role="tablist"><button role="tab" id="t0" aria-selected="true">Ürün Videosu</button>
+      <button role="tab" id="t1">Besin Değerleri</button><button role="tab" id="t2">Ürün Bilgileri</button></div>
+    <div role="tabpanel" aria-labelledby="t0" id="panel"><iframe></iframe></div>
+    <section><h2>Bu Ürünler İlgini Çekebilir</h2><div id="similar"></div></section></main>
+    <script>
+      setTimeout(() => { document.getElementById('similar').innerHTML = '<div><h3>Migros Burgu Makarna 500 G</h3><span>18,00 TL</span></div>'; }, 300);
+      setTimeout(() => { document.getElementById('price').innerHTML = '<span>36,90 <span>TL</span></span><span>(1025,00 TL/Kg)</span>'; }, 1500);
+      const PANELS = {
+        'Besin Değerleri': '<table><thead><tr><th>Besin Değeri</th><th>100 g / ml</th></tr></thead>'
+          + '<tbody><tr><td>Enerji (kcal)</td><td>540.0</td></tr><tr><td>Yağ (g)</td><td>31.4</td></tr></tbody></table>',
+        'Ürün Bilgileri': '<div><p><strong>İçindekiler</strong>"İçindekiler : Sütlü çikolata (%55) (Şeker, kakao yağı), bitkisel yağ (palm). "</p>'
+          + '<p><strong>Alerjen Uyarısı</strong>Süt ürünleri içerir.</p></div>',
+      };
+      for (const tab of document.querySelectorAll('[role=tab]')) tab.onclick = () => setTimeout(() => {
+        const panel = document.getElementById('panel');
+        panel.setAttribute('aria-labelledby', tab.id);
+        panel.innerHTML = PANELS[tab.textContent] ?? '';
+      }, 300);
+    </script>`,
   '/blocked':
     '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>',
 };
@@ -168,8 +198,8 @@ test('reads listings and product pages of every shop layout', async (t) => {
   const server = http.createServer((req, res) => {
     if (IMAGES[req.url])
       return res
-        .writeHead(200, { 'content-type': 'image/jpeg' })
-        .end(Buffer.alloc(IMAGES[req.url]));
+        .writeHead(200, { 'content-type': 'binary/octet-stream' }) // mislabelled, as Migros does
+        .end(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(IMAGES[req.url] - 3)])); // JPEG start
     const path = req.url.startsWith('/scroll') ? '/scroll' : req.url;
     res
       .writeHead(PAGES[path] ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' })
@@ -181,10 +211,9 @@ test('reads listings and product pages of every shop layout', async (t) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   t.after(() => Promise.all([browser.close(), server.close()]));
-  const read = async (path) => {
+  const read = async (path, options) => {
     await open(page, base + path);
-    const raw = await page.evaluate(readPage);
-    return { raw, product: toProduct(raw) };
+    return readProduct(page, options);
   };
 
   await t.test(
@@ -214,34 +243,51 @@ test('reads listings and product pages of every shop layout', async (t) => {
   await t.test('CarrefourSA: waits for products drawn after page load', async () => {
     const found = await collectByPages(page, `${base}/late`, carrefoursa);
     assert.deepEqual([...found.keys()], ['11', '12', '13']);
+    assert.deepEqual([...(await collectByPages(page, `${base}/hop`, carrefoursa)).keys()], ['21']);
     await open(page, `${base}/late?sayfa=1`);
     assert.equal(await carrefoursa.expectedCount(page), 3);
   });
 
-  await t.test('Migros: JSON-LD first, <p><strong> labels, 2-column table', async () => {
+  await t.test('JSON-LD first, <p><strong> labels, 2-column table (old Migros Toptan)', async () => {
     const { raw, product } = await read('/migros-product');
     assert.deepEqual(product, {
-      name: 'Cipso Klasik 125 G',
+      name: 'Cipso Klasik 125 g',
       brand: 'CİPSO',
       price: 59.9,
       currency: 'TRY',
       ingredients: 'Patates, bitkisel yağ, tuz.',
-      info: { Alerjen: 'ESER MİKTARDA SÜT İÇEREBİLİR.', Menşei: 'TÜRKİYE' },
+      info: { Alerjen: 'Eser miktarda süt içerebilir.', Menşei: 'Türkiye' }, // written in capitals on the page
       nutrition: { energyKcal: { per100: 535 }, fat: { per100: 35 } },
     });
     assert.ok(raw.imageUrls.includes(`${base}/img/big.jpg`));
     assert.ok(!raw.imageUrls.includes(`${base}/img/label-print.jpg`)); // only the first JSON-LD image is the main photo
-    assert.equal(migros.expectedCount, undefined); // its count includes unlisted products
   });
 
-  await t.test('A101: brand link, ₺ prices, <h2> labels and "Label:" lines', async () => {
-    const { product } = await read('/a101-product');
+  await t.test('Migros: hex ids, count from page 1, late split price, brand link, tabs', async () => {
+    const found = await collectByPages(page, `${base}/m`, migros);
+    assert.deepEqual([...found.keys()], ['6afb63', '6afb64']);
+    assert.equal(await migros.expectedCount(page), 2); // read right after listing, as the job does
+
+    const { product } = await read('/m-product', migros);
     assert.deepEqual(product, {
-      name: 'Ülker Sütlü Çikolata 60 G',
-      brand: 'ÜLKER',
-      price: 39.5,
+      name: 'Biscolata Stix Hindistan Cevizli 36 g',
+      brand: 'Biscolata',
+      price: 36.9, // drawn late; never the cart total, the unit price or the earlier "similar products" price
       currency: 'TRY',
-      ingredients: 'Şeker, tam yağlı süt tozu, kakao yağı.',
+      ingredients: 'Sütlü çikolata (%55) (Şeker, kakao yağı), bitkisel yağ (palm).', // quotes + repeated label gone
+      info: { 'Alerjen Uyarısı': 'Süt ürünleri içerir.' },
+      nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31.4 } },
+    });
+  });
+
+  await t.test('A101: shown price over hidden one, own "İçindekiler" ignored, brand link, <h2> labels', async () => {
+    const { product } = await read('/a101-product', a101);
+    assert.deepEqual(product, {
+      name: 'Ülker Sütlü Çikolata 60 g',
+      brand: 'ÜLKER',
+      price: 39.5, // shown price, not the hidden ₺4,25
+      currency: 'TRY',
+      ingredients: null, // A101's rewrite, not the label
       info: {
         'Saklama Koşulları': 'Kuru ve serin bir ortamda muhafaza ediniz.',
         'Alerjen Uyarısı': 'Soya, süt içerir.',
@@ -258,7 +304,7 @@ test('reads listings and product pages of every shop layout', async (t) => {
       const found = await collectByScroll(page, `${base}/scroll`, a101);
       assert.equal(found.size, 60);
       assert.ok(page.url().endsWith('/scroll/cips')); // address changed under us — didn't matter
-      assert.equal(await a101.expectedCount(page), 60); // 40 + 20 from the subcategory buttons
+      assert.equal(await a101.expectedCount(page), 60); // 40 + 20 from the section headings, read after scrolling
     },
   );
 
@@ -278,4 +324,30 @@ test('reads listings and product pages of every shop layout', async (t) => {
       );
     },
   );
+
+  await t.test('ALL-CAPS label text becomes normal text; mixed-case text stays as written', () => {
+    const p = toProduct({
+      name: 'Eti Kraker 40 g', brand: 'Eti', prices: ['10,00 TL'], ldPrice: null, nutritionRows: [],
+      info: { İçindekiler: 'BUĞDAY UNU, PALM YAĞI, EMÜLGATÖR (E322, E471), KIRMIZI BİBER, E150D.', Menşei: 'TÜRKİYE', Alerjen: 'Gluten içerir.' },
+    });
+    assert.equal(p.ingredients, 'Buğday unu, palm yağı, emülgatör (E322, E471), kırmızı biber, E150d.');
+    assert.deepEqual(p.info, { Menşei: 'Türkiye', Alerjen: 'Gluten içerir.' });
+    assert.equal(unshout('Buğday Unu (Gluten içerir), Şeker'), 'Buğday Unu (Gluten içerir), Şeker');
+  });
+
+  await t.test('label fingerprint ignores formatting, sees real changes', () => {
+    const label = { ingredients: 'Şeker, kakao yağı (%5).', nutrition: { fat: { per100: 31 }, energyKcal: { per100: 540 } }, info: { 'Alerjen Uyarısı': 'Süt içerir.' } };
+    const same = { ingredients: 'İçindekiler: ŞEKER,kakao  yağı (%5)', nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31 } }, info: { 'Alerjen uyarısı': 'Süt içerir' } };
+    assert.equal(labelHash(same), labelHash(label));
+    assert.notEqual(labelHash({ ...label, ingredients: 'Şeker, kakao yağı (%5), E322.' }), labelHash(label));
+    assert.notEqual(labelHash({ ...label, nutrition: { fat: { per100: 30 }, energyKcal: { per100: 540 } } }), labelHash(label));
+  });
+
+  await t.test('invisible control characters inside words are dropped (Migros "si\\x1Dtrik")', () => {
+    const p = toProduct({
+      name: 'Tat Sal\x1Dça', brand: 'Tat\x1D', prices: ['10,00 TL'], ldPrice: null, nutritionRows: [],
+      info: { İçindekiler: 'Domates, si\x1Dtr\x1Dik asi\x1Dt', Menşei: 'Tür\x1Dkiye' },
+    });
+    assert.deepEqual([p.name, p.brand, p.ingredients, p.info], ['Tat Salça', 'Tat', 'Domates, sitrik asit', { Menşei: 'Türkiye' }]);
+  });
 });

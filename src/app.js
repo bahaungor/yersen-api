@@ -19,7 +19,8 @@ const { sameOrigin } = require('./middlewares/sameOrigin');
 
 // IMPORT ROUTES
 const routes = require('./routes/app.routes');
-const authRoutes = require('./routes/auth.routes');
+// const authRoutes = require('./routes/auth.routes');
+const telemetryRoutes = require('./routes/telemetry.routes');
 const contactRoutes = require('./routes/contact.routes');
 
 // CONSUME USEFUL MIDDLEWARES
@@ -40,6 +41,7 @@ app.use(metricsMiddleware);
 // CONSUME ROUTES YOU HAVE IMPORTED
 const API = '/api/v1'; // the only place the version lives
 app.get('/api/up', (req, res) => res.json({ status: 'ok' })); // UptimeRobot target (public, unversioned)
+app.use(API, telemetryRoutes);  // First: no session/login needed
 app.use(API, sameOrigin, session); // CSRF Check Before Everything Else
 // app.use(API, authRoutes);          // public: /api/v1/auth/*
 app.use(API, contactRoutes); // Public: /api/v1/contact

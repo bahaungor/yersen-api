@@ -21,7 +21,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2              # retry a failed run twice; the job resumes where it stopped
-      activeDeadlineSeconds: 21600 # hard stop after 6h (~1500 products at human pace ≈ 3h)
+      activeDeadlineSeconds: 43200 # hard stop after 12h (Migros ~3,400 products ≈ 7h)
       template:
         metadata:
           labels:
@@ -46,7 +46,7 @@ spec:
               capabilities: { drop: [ALL] }
             resources:
               requests: { cpu: 500m, memory: 1Gi }
-              limits: { memory: 2Gi } # Chrome; OOM-killed = raise this
+              limits: { memory: 3Gi } # Chrome; OOM-killed = raise this
             env:
             - name: SVC_NAME # logs say "yersen-scraper", not "yersen-api"
               value: yersen-scraper

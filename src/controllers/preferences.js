@@ -5,15 +5,13 @@
 const AppError = require('../utils/AppError');
 const { ENVIRONMENT } = require('../utils/config');
 const { isAvoidable } = require('../utils/additives');
+const SHOPS = require('../scrapers');
 
 exports.save = (req, res) => {
   const shop = typeof req.body?.shop === 'string' ? req.body.shop : '';
-  if (!/^[a-z0-9]{0,30}$/.test(shop))
-    throw new AppError('Geçersiz market', 400, { code: 'SHOP_INVALID' });
+  if (shop && !Object.hasOwn(SHOPS, shop)) throw new AppError('Geçersiz market', 400, { code: 'SHOP_INVALID' });
   // null = hasn't picked yet (the app shows the picker), [] = picked nothing
-  const avoid = Array.isArray(req.body?.avoid)
-    ? [...new Set(req.body.avoid.filter(isAvoidable))].slice(0, 100)
-    : null;
+  const avoid = Array.isArray(req.body?.avoid) ? [...new Set(req.body.avoid.filter(isAvoidable))].slice(0, 100) : null;
   res.cookie('prefs', JSON.stringify({ shop, avoid }), {
     maxAge: 365 * 86400_000,
     sameSite: 'lax',

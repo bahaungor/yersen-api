@@ -1,15 +1,25 @@
-// Migros Toptan — add a category = add its URL. Products load while scrolling (no page numbers).
-// Product pages carry schema.org JSON-LD (name, brand, price, image): the steadiest source there is.
+// Migros (migros.com.tr, the shop people buy from: shelf prices and full product names). Was Migros
+// Toptan until Dec 2026: wholesale prices and short till-receipt names ("Fındk.", "Hındıstan").
+const { open, countIn } = require('./common');
+
 module.exports = {
-  source: 'migros',
+  name: 'Migros',
+  priority: 1, // whose name and photo a product shows when several shops sell it: lowest first (cleanest names)
   categories: [
-    'https://toptan.migros.com.tr/firin-pastane-urunleri-cs-4-82',
-    'https://toptan.migros.com.tr/hazir-yemek-cs-4-13',
-    'https://toptan.migros.com.tr/kek-biskuvi-cikolata-cs-4-8',
-    'https://toptan.migros.com.tr/ketcap-sirke-soslar-cs-4-17',
-    'https://toptan.migros.com.tr/kuruyemis-cips-cs-4-9',
+    'https://www.migros.com.tr/atistirmalik-c-113fb',
+    'https://www.migros.com.tr/dondurma-c-41b',
+    'https://www.migros.com.tr/hazir-yemek-meze-c-7d',
+    'https://www.migros.com.tr/dondurulmus-gida-c-7c',
+    'https://www.migros.com.tr/konserve-c-452',
+    'https://www.migros.com.tr/sos-c-113fc',
   ],
-  productLink: /-p-(\d+)(?:[/?#]|$)/, // .../cipso-klasik-duz-patates-cipsi-125-g-p-05080183
-  // No expectedCount: Migros' "75 Ürün" also counts products it doesn't list (checked: Hazır Yemek
-  // says 75, shows 39, re-sorting shows the same 39). Comparing would raise false alarms every run.
+  productLink: /-p-([\da-f]+)(?:[/?#]|$)/, // .../biscolata-stix-hindistan-cevizli-36-g-p-6afb63 (hex id)
+  pageUrl: (url, n) => `${url}?sayfa=${n}`,
+  // "1992 ürün" is only on real pages; listing ends on the "sonuç bulamadık" page past the last one
+  expectedCount: async (page) => {
+    await open(page, page.url().replace(/sayfa=\d+/, 'sayfa=1'));
+    return countIn(page, 'main', /([\d.]+)\s*ürün/i);
+  },
+  // Product pages keep these in tabs that only exist in the page while open (default tab varies)
+  tabs: ['Besin Değerleri', 'Ürün Bilgileri'],
 };

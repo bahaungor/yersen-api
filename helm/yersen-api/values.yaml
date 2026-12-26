@@ -6,6 +6,8 @@ img:
 # Only If You Want To Allow Some Domains To Create Account
 allowedEmailDomains: "" # e.g. "toyota.com,greenide.com"
 
+GlitchTipEnvelopeURL: https://app.glitchtip.com/api/30804/envelope/?sentry_key=dfe45f70011b4cd594322473b2591e01
+
 # Scrapers (templates/cronjob.yaml): one CronJob per shop. Categories live in src/scrapers/<shop>.js
 scraper:
   timeZone: Europe/Istanbul # the shops' time zone (prices change overnight)
@@ -15,9 +17,9 @@ scraper:
   # name = src/scrapers/<name>.js. Monthly, on the 1st (product ranges change slowly).
   # Tracking promotions/prices closely? Weekly = "17 3 * * 1" (Mondays). Unchanged products cost no storage
   shops:
-    - name: carrefoursa
-      schedule: "17 3 1 * *"
+    # - name: carrefoursa
+    #   schedule: "17 3 1 * *"
     - name: migros
       schedule: "47 3 1 * *"
-    - name: a101
-      schedule: "17 4 1 * *"
+    # - name: a101
+    #   schedule: "17 4 1 * *"

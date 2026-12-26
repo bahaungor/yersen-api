@@ -62,12 +62,12 @@ const inRange = (lo, hi) => Object.keys(ADDITIVES).filter((c) => parseInt(c.slic
 // One-tap groups on the "what do you avoid" screen. Codes per group follow the regulation's own lists
 // (EK-4 sweeteners, EK-5 colours) or the E-number blocks, never our opinion of what is "bad"
 const GROUPS = [
-  { id: 'lezzet', label: 'Lezzet arttırıcılar', hint: 'E620–E650, örneğin monosodyum glutamat (E621)', codes: inRange(620, 650) },
+  { id: 'lezzet', label: 'Lezzet artırıcılar', hint: 'E620–E650, örneğin monosodyum glutamat (E621)', codes: inRange(620, 650) },
   { id: 'tatlandirici', label: 'Tatlandırıcılar', hint: 'Örneğin aspartam (E951), sukraloz (E955)', codes: ['E420', 'E421', ...inRange(950, 969)] },
   { id: 'renklendirici', label: 'Renklendiriciler', hint: 'E100–E180', codes: inRange(100, 180) },
   { id: 'koruyucu', label: 'Koruyucular', hint: 'Örneğin sodyum benzoat (E211), nitritler (E250)',
     codes: [...inRange(200, 228), 'E234', 'E235', 'E239', 'E242', ...inRange(249, 252), ...inRange(280, 285), 'E1105'] },
-  { id: 'emulgator', label: 'Emülgatörler ve kıvam arttırıcılar', hint: 'E400–E499', codes: inRange(400, 499).filter((c) => c !== 'E420' && c !== 'E421') },
+  { id: 'emulgator', label: 'Emülgatörler ve kıvam artırıcılar', hint: 'E400–E499', codes: inRange(400, 499).filter((c) => c !== 'E420' && c !== 'E421') },
   { id: 'palm', label: 'Palm yağı', hint: 'Bir içerik, katkı maddesi değil', codes: [PALM] },
 ];
 

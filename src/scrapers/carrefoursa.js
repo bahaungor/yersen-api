@@ -3,7 +3,8 @@
 const { countIn } = require('./common');
 
 module.exports = {
-  source: 'carrefoursa',
+  name: 'CarrefourSA',
+  priority: 2, // name and photo: after Migros (1)
   categories: [
     'https://www.carrefoursa.com/cipsler/c/1552',
     'https://www.carrefoursa.com/atistirmalik/c/1493',

@@ -46,6 +46,8 @@ spec:
           value: http://otel-collector-opentelemetry-collector.observability.svc:4318
         - name: OTEL_TRACES_SAMPLER
           value: parentbased_always_on
+        - name: GLITCHTIP_ENVELOPE_URL
+          value: {{ .Values.GlitchTipEnvelopeURL | quote }}
         # React app's address: CSRF check + links in emails
         - name: APP_ORIGIN
           value: https://{{ .Values.host }}

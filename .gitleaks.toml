@@ -1,0 +1,7 @@
+[extend]
+useDefault = true # keep all normal rules
+
+[[allowlists]]
+description = "GlitchTip envelope URL: its key is public (same key is in browser)"
+regexTarget = "line"
+regexes = ['''sentry_key=''']

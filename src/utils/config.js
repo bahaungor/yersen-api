@@ -25,6 +25,12 @@ module.exports = {
   //   errorTracker.js   httpIntegration.ignoreIncomingRequests (Sentry isolation, tracker+tracing)
   OBS_IGNORED_HTTP_PATHS: ['/health', '/healthz', '/readyz', '/ready', '/metrics'],
 
+  // --- Browser error reports ---
+  // Where /api/tunnel sends browser error reports
+  // https://<GLITCHTIP_HOST>/api/<PROJECT_ID>/envelope/?sentry_key=<KEY>
+  // 3 parts come from WEB project's DSN. Not set = reports are dropped
+  GLITCHTIP_ENVELOPE_URL: process.env.GLITCHTIP_ENVELOPE_URL,
+
   // --- Email ---
   // smtp://user:pass@host:587 or smtps://…:465.
   // Not set in development = written to the log
@@ -53,7 +59,7 @@ module.exports = {
     ? { executablePath: process.env.BROWSER_PATH }
     : { channel: process.env.BROWSER_CHANNEL || 'chrome' },
   // Public address of the R2 bucket: the API turns stored keys into image links with it
-  FILES_URL: process.env.FILES_URL || 'https://yersen-files.greenide.com',
+  FILES_URL: process.env.FILES_URL || 'https://img.yersen.greenide.com',
   // Cloudflare R2 bucket for product images (R2 → Manage API tokens → Object Read & Write)
   R2_ENDPOINT: process.env.R2_ENDPOINT, // https://<ACCOUNT_ID>.r2.cloudflarestorage.com
   R2_BUCKET: process.env.R2_BUCKET,

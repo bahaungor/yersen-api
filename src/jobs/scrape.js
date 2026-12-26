@@ -1,4 +1,4 @@
-// JOB (not part of the API server): node src/jobs/scrape.js <shop>   (shop = carrefoursa | migros | a101)
+// JOB (not part of the API server): node src/jobs/scrape.js <shop>   (shop = a file name in src/scrapers/)
 // Each shop runs as its own K8s CronJob (helm/yersen-api/templates/cronjob.yaml), image = Dockerfile "scraper".
 // Local: npm run scrape -- migros   (BROWSER_CHANNEL=msedge in .env on Windows without Chrome)
 // Try without DB/R2: npm run scrape -- migros --dry-run   → products go to the log, files to ./scrape-output/
@@ -30,10 +30,7 @@ const { products, putObject } = DRY_RUN
       products: {
         scrapedSince: async () => new Set(), // no resume
         current: async () => null, // every product looks new
-        save: async (p) => (
-          logger.info({ 'event.name': 'scrape.dry_run', product: p }, `[dry run] ${p.name}`),
-          true
-        ),
+        save: async (p) => (logger.info({ 'event.name': 'scrape.dry_run', product: p }, `[dry run] ${p.name}`), true),
       },
       putObject: async (key, body) => {
         const file = path.join(OUT, key);
@@ -43,66 +40,36 @@ const { products, putObject } = DRY_RUN
     }
   : { products: require('../models/products'), putObject: require('../utils/r2').putObject };
 const { detectedIn } = require('../utils/additives');
-const {
-  BlockedError,
-  open,
-  collectByPages,
-  collectByScroll,
-  readPage,
-  toProduct,
-  biggestImage,
-  contentHash,
-  sleep,
-} = require('../scrapers/common');
+const { matchKey } = require('../utils/match');
+const { unknownShortForms } = require('../utils/names');
+const { BlockedError, open, collectByPages, collectByScroll, readProduct, biggestImage, contentHash, labelHash, sleep } = require('../scrapers/common');
 
-const SHOPS = {
-  carrefoursa: require('../scrapers/carrefoursa'),
-  migros: require('../scrapers/migros'),
-  a101: require('../scrapers/a101'),
-};
+const SHOPS = require('../scrapers');
 const RESUME_HOURS = 20; // a retry (same day) skips products saved in the last 20h
 const LOW_COVERAGE = 0.9; // found < 90% of what the site says it has → alert (listing broke?)
 
 // One alert path for "something is off but keep going": log line + GlitchTip event
 const warn = (fields, msg) => {
-  const trackerEventId = errorTracker.captureException(new Error(msg), {
-    mechanism: { type: 'job', handled: true },
-    extra: fields,
-  });
-  logger.warn(
-    { 'event.category': 'job', ...fields, 'error.reported': Boolean(trackerEventId) },
-    msg,
-  );
+  const trackerEventId = errorTracker.captureException(new Error(msg), { mechanism: { type: 'job', handled: true }, extra: fields });
+  logger.warn({ 'event.category': 'job', ...fields, 'error.reported': Boolean(trackerEventId) }, msg);
 };
 
 const main = async (shopName) => {
-  const shop = SHOPS[shopName];
-  if (!shop)
-    throw new Error(`Unknown shop "${shopName}" - use one of: ${Object.keys(SHOPS).join(', ')}`);
+  const shop = Object.hasOwn(SHOPS, shopName) && SHOPS[shopName];
+  if (!shop) throw new Error(`Unknown shop "${shopName}" - use one of: ${Object.keys(SHOPS).join(', ')}`);
   const startedAt = Date.now();
   const done = await products.scrapedSince(shop.source, RESUME_HOURS);
 
-  const ctx = await chromium.launchPersistentContext(
-    path.join(os.tmpdir(), `scraper-${shop.source}`),
-    {
-      ...BROWSER, // Chromium (container) / Chrome / Edge (Windows dev) — see config.js
-      headless: false, // headless gets blocked; container runs it on a fake screen (xvfb-run)
-      locale: 'tr-TR',
-      viewport: { width: 1600, height: 900 },
-      args: ['--disable-blink-features=AutomationControlled', '--disable-dev-shm-usage'],
-      ignoreDefaultArgs: ['--enable-automation'], // hides the "controlled by automated software" flags
-    },
-  );
+  const ctx = await chromium.launchPersistentContext(path.join(os.tmpdir(), `scraper-${shop.source}`), {
+    ...BROWSER, // Chromium (container) / Chrome / Edge (Windows dev) — see config.js
+    headless: false, // headless gets blocked; container runs it on a fake screen (xvfb-run)
+    locale: 'tr-TR',
+    viewport: { width: 1600, height: 900 },
+    args: ['--disable-blink-features=AutomationControlled', '--disable-dev-shm-usage'],
+    ignoreDefaultArgs: ['--enable-automation'], // hides the "controlled by automated software" flags
+  });
 
-  const stats = {
-    found: 0,
-    saved: 0,
-    changed: 0,
-    failed: 0,
-    noIngredients: 0,
-    noNutrition: 0,
-    noImage: 0,
-  };
+  const stats = { found: 0, saved: 0, changed: 0, failed: 0, noIngredients: 0, noNutrition: 0, noImage: 0 };
   try {
     const page = ctx.pages()[0] ?? (await ctx.newPage());
 
@@ -110,65 +77,38 @@ const main = async (shopName) => {
     const list = new Map();
     for (const categoryUrl of shop.categories) {
       try {
-        const found = await (shop.pageUrl ? collectByPages : collectByScroll)(
-          page,
-          categoryUrl,
-          shop,
-        );
+        const found = await (shop.pageUrl ? collectByPages : collectByScroll)(page, categoryUrl, shop);
         const expected = await shop.expectedCount?.(page);
         logger.info(
-          {
-            'event.name': 'scrape.category',
-            'event.category': 'job',
-            'scrape.shop': shop.source,
-            'url.full': categoryUrl,
-            'scrape.found': found.size,
-            'scrape.expected': expected,
-          },
+          { 'event.name': 'scrape.category', 'event.category': 'job', 'scrape.shop': shop.source, 'url.full': categoryUrl, 'scrape.found': found.size, 'scrape.expected': expected },
           `${categoryUrl}: ${found.size}${expected ? ` / ${expected}` : ''} products`,
         );
-        // 0 found = the category address no longer works (moved or renamed): loud even when the site shows no count
-        if (!found.size)
-          warn(
-            { 'event.name': 'scrape.empty_category', 'url.full': categoryUrl },
-            `${shop.source}: no products in ${categoryUrl} - category moved or renamed?`,
-          );
+        // 0 found = the category moved/renamed, or the site showed a block page: log what the page actually says
+        if (!found.size) {
+          const seen = `${await page.title().catch(() => '')} | ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`;
+          warn({ 'event.name': 'scrape.empty_category', 'url.full': categoryUrl, 'page.seen': seen }, `${shop.source}: no products in ${categoryUrl} - page shows: ${seen}`);
+        }
         else if (expected && found.size < expected * LOW_COVERAGE)
-          warn(
-            {
-              'event.name': 'scrape.low_coverage',
-              'url.full': categoryUrl,
-              'scrape.found': found.size,
-              'scrape.expected': expected,
-            },
-            `${shop.source}: found ${found.size} of ${expected} products in ${categoryUrl} - listing layout changed?`,
-          );
+          warn({ 'event.name': 'scrape.low_coverage', 'url.full': categoryUrl, 'scrape.found': found.size, 'scrape.expected': expected },
+            `${shop.source}: found ${found.size} of ${expected} products in ${categoryUrl} - listing layout changed?`);
         for (const [id, url] of found) if (!list.has(id)) list.set(id, { url, categoryUrl });
       } catch (err) {
         if (err instanceof BlockedError) throw err;
         stats.failed++;
-        warn(
-          {
-            'event.name': 'scrape.category_failed',
-            'url.full': categoryUrl,
-            'error.message': err.message,
-          },
-          `${shop.source}: category failed: ${categoryUrl}`,
-        );
+        warn({ 'event.name': 'scrape.category_failed', 'url.full': categoryUrl, 'error.message': err.message }, `${shop.source}: category failed: ${categoryUrl}`);
       }
       await sleep(2000, 4000);
     }
     stats.found = list.size;
-    if (!list.size)
-      throw new Error(`${shop.source}: no products found in any category - did the site change?`);
+    if (!list.size) throw new Error(`${shop.source}: no products found in any category - did the site change?`);
     const todo = [...list].filter(([id]) => !done.has(id));
+    const shortForms = new Map(); // short form we can't expand ("Bisk.") → a name it was seen in
 
     // 2) Product pages
     for (const [sourceId, { url, categoryUrl }] of todo) {
       try {
         await open(page, url);
-        const raw = await page.evaluate(readPage);
-        const product = toProduct(raw); // throws when name/price are missing
+        const { raw, product } = await readProduct(page, shop); // throws when name/price are missing
 
         const stored = await products.current(shop.source, sourceId);
 
@@ -178,64 +118,39 @@ const main = async (shopName) => {
         const newImageKey = image
           ? `products/images/${shop.source}/${sourceId}/${createHash('sha256').update(image.body).digest('hex').slice(0, 16)}.${image.type.split('/')[1].replace('jpeg', 'jpg')}`
           : null;
-        if (newImageKey && newImageKey !== stored?.imageKey)
-          await putObject(newImageKey, image.body, image.type);
+        if (newImageKey && newImageKey !== stored?.imageKey) await putObject(newImageKey, image.body, image.type);
         const imageKey = newImageKey ?? stored?.imageKey ?? null;
 
         // Changed (or new) product → keep the page itself too (gzip, ~30 KB): a parser bug found
         // later can be fixed by re-reading these files, without visiting the shop again
         const hash = contentHash({ ...product, imageKey });
-        let rawKey = null;
-        if (hash !== stored?.contentHash) {
-          rawKey = `scraper/raw/${shop.source}/${sourceId}/${hash}.html.gz`;
-          await putObject(rawKey, gzipSync(await page.content()), 'application/gzip');
-        }
+        if (hash !== stored?.contentHash)
+          await putObject(`scraper/raw/${shop.source}/${sourceId}/${hash}.html.gz`, gzipSync(await page.content()), 'application/gzip');
 
-        if (
-          await products.save({
-            source: shop.source,
-            sourceId,
-            url,
-            categoryUrl,
-            imageKey,
-            contentHash: hash,
-            rawKey,
-            detected: detectedIn(product.ingredients),
-            ...product,
-          })
-        )
-          stats.changed++;
+        // Same product at several shops = one product row with one label (models/products.js save)
+        const saved = await products.save({
+          ...product, shop: shop.source, shopId: sourceId, url, categoryUrl, imageKey, contentHash: hash, priority: shop.priority,
+          matchKey: matchKey(product.brand, product.name),
+          labelHash: product.ingredients ? labelHash(product) : null, // no list = nothing that can change the label
+          detected: detectedIn(product.ingredients),
+        });
+        if (saved) stats.changed++;
         stats.saved++;
-        if (!product.ingredients) stats.noIngredients++;
+        if (!product.ingredients && shop.trustIngredients !== false) stats.noIngredients++; // A101: none on purpose
         if (!product.nutrition) stats.noNutrition++;
         if (!image) stats.noImage++;
+        for (const w of unknownShortForms(product.name)) shortForms.set(w, product.name);
         logger.info(
-          {
-            'event.name': 'scrape.product',
-            'event.category': 'job',
-            'scrape.shop': shop.source,
-            'url.full': url,
-            'image.bytes': image?.body.length ?? 0,
-          },
+          { 'event.name': 'scrape.product', 'event.category': 'job', 'scrape.shop': shop.source, 'url.full': url, 'image.bytes': image?.body.length ?? 0 },
           `${stats.saved}/${todo.length} ${product.name}`,
         );
       } catch (err) {
         if (err instanceof BlockedError) throw err; // stop everything: continuing only digs the block deeper
         // One broken product must not lose the rest; the job still exits 1 so the retry picks it up
         stats.failed++;
-        const trackerEventId = errorTracker.captureException(err, {
-          mechanism: { type: 'job', handled: true },
-          extra: { url },
-        });
+        const trackerEventId = errorTracker.captureException(err, { mechanism: { type: 'job', handled: true }, extra: { url } });
         logger.error(
-          {
-            'event.name': 'scrape.product_failed',
-            'event.category': 'job',
-            'scrape.shop': shop.source,
-            'url.full': url,
-            'error.message': err.message,
-            'error.reported': Boolean(trackerEventId),
-          },
+          { 'event.name': 'scrape.product_failed', 'event.category': 'job', 'scrape.shop': shop.source, 'url.full': url, 'error.message': err.message, 'error.reported': Boolean(trackerEventId) },
           `Failed: ${url}`,
         );
       }
@@ -245,10 +160,12 @@ const main = async (shopName) => {
     // Every saved product lacking the same field = that part of the page changed, not "no data"
     for (const field of ['noIngredients', 'noNutrition', 'noImage'])
       if (stats.saved >= 10 && stats[field] / stats.saved > 0.5)
-        warn(
-          { 'event.name': 'scrape.missing_fields', 'scrape.field': field, ...stats },
-          `${shop.source}: ${stats[field]} of ${stats.saved} products have ${field} - page layout changed?`,
-        );
+        warn({ 'event.name': 'scrape.missing_fields', 'scrape.field': field, ...stats }, `${shop.source}: ${stats[field]} of ${stats.saved} products have ${field} - page layout changed?`);
+
+    if (shortForms.size) {
+      const seen = [...shortForms].map(([w, name]) => `${w} (${name})`).join(', ');
+      warn({ 'event.name': 'scrape.short_forms', 'scrape.short_forms': seen }, `${shop.source}: short forms in names: ${seen} - add them to utils/names.js`);
+    }
   } finally {
     await ctx.close();
     logger.info(
@@ -266,15 +183,12 @@ const main = async (shopName) => {
 };
 
 // Same bound as server.js: an unreachable OTel collector must not hang the exit
-const withTimeout = (promise, ms) =>
-  Promise.race([promise, new Promise((r) => setTimeout(r, ms).unref())]);
+const withTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(r, ms).unref())]);
 
 main(process.argv.slice(2).find((a) => !a.startsWith('--')))
   .catch((err) => {
     process.exitCode = 1;
-    const trackerEventId = errorTracker.captureException(err, {
-      mechanism: { type: 'job', handled: false },
-    });
+    const trackerEventId = errorTracker.captureException(err, { mechanism: { type: 'job', handled: false } });
     logger.error(
       {
         'event.name': 'scrape.crash',

@@ -11,19 +11,17 @@ const router = createRouter();
 const products = require('../controllers/products');
 const additives = require('../controllers/additives');
 const preferences = require('../controllers/preferences');
+const shops = require('../controllers/shops');
 const { limit } = require('../utils/rateLimit');
 
 // CREATE ROUTES TO CALL FUNCTIONS ON CERTAIN REQUESTS
 // Public catalog: no login
 router.get('/products', products.list);
 router.get('/products/:id', products.get);
-router.post(
-  '/products/:id/report',
-  limit({ name: 'product-report', minutes: 60, max: 5 }),
-  products.report,
-); // 5 per IP per hour
+router.post('/products/:id/report', limit({ name: 'product-report', minutes: 60, max: 5 }), products.report); // 5 per IP per hour
 router.get('/additives', additives.list);
 router.put('/preferences', preferences.save);
+router.get('/shops', shops.list);
 
 // EXPORT ROUTER
 module.exports = router;
