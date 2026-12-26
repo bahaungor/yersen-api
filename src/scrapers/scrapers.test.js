@@ -1,4 +1,4 @@
-// Run: npm run test:scrapers   (needs Chrome, or BROWSER_CHANNEL=msedge on Windows - see config.js BROWSER)
+// Run: npm test   (needs Chrome, or BROWSER_CHANNEL=msedge on Windows - see config.js BROWSER)
 // Serves tiny local copies of each shop's page STRUCTURE — never touches the real sites.
 // A shop redesign shows up in production as low-coverage / missing-field alerts; copy the new
 // markup pattern into a fixture here, make it pass, and every shop stays covered.

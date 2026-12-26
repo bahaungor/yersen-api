@@ -38,15 +38,15 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       # - run: npx eslint . || true # Don't let eslint to be a blocker
-      # Scraper parsing tests on saved sample pages (no real shops). GitHub's runner has Google Chrome preinstalled
-      - run: npm run test:scrapers
+      # Additive detection + scraper parsing on saved sample pages (no real shops). GitHub's runner has Google Chrome preinstalled
+      - run: npm test
       # - run: npm run build        # If you have build step like webpack
 
   image:
     needs: verify
     # 'workflow_dispatch' → Also allow manual triggers to build image
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04-arm  # Native ARM build for Oracle's Ampere nodes
+    runs-on: ubuntu-24.04-arm # Native ARM build for Oracle's Ampere nodes
     permissions:
       contents: read
       packages: write

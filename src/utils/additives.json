@@ -1,0 +1,1375 @@
+{
+"E100": [
+"Kurkumin",
+"kurkumin"
+],
+"E101": [
+"Riboflavin"
+],
+"E102": [
+"Tartrazin",
+"tartrazin"
+],
+"E104": [
+"Kinolin sarısı",
+"kinolin sarısı"
+],
+"E110": [
+"Sunset yellow FCF",
+"sunset yellow",
+"orange yellow s"
+],
+"E120": [
+"Karminler, koşineal",
+"karmin",
+"koşineal",
+"karminik asit"
+],
+"E122": [
+"Azorubin, karmosin",
+"azorubin",
+"karmosin"
+],
+"E123": [
+"Amarant",
+"amarant"
+],
+"E124": [
+"Ponso 4R",
+"ponso 4r",
+"ponceau 4r",
+"koşineal red a"
+],
+"E127": [
+"Eritrosin",
+"eritrosin"
+],
+"E129": [
+"Allura red AC",
+"allura red"
+],
+"E131": [
+"Patent blue V",
+"patent blue v"
+],
+"E132": [
+"İndigotin",
+"indigotin",
+"indigo karmin"
+],
+"E133": [
+"Brilliant blue FCF",
+"brilliant blue",
+"briliant blue"
+],
+"E140": [
+"Klorofiller, klorofilinler",
+"klorofil",
+"klorofilin"
+],
+"E141": [
+"Klorofillerin ve klorofilinlerin bakır kompleksleri",
+"klorofillerin bakır kompleks",
+"klorofilinlerin bakır kompleks",
+"bakır klorofil"
+],
+"E142": [
+"Green S",
+"green s"
+],
+"E150a": [
+"Sade karamel",
+"sade karamel"
+],
+"E150b": [
+"Kostik sülfit karamel",
+"kostik sülfit karamel"
+],
+"E150c": [
+"Amonyak karamel",
+"amonyak karamel"
+],
+"E150d": [
+"Amonyum sülfit karamel",
+"amonyum sülfit karamel"
+],
+"E151": [
+"Brilliant black BN",
+"brilliant black",
+"black pn"
+],
+"E153": [
+"Bitkisel karbon",
+"bitkisel karbon"
+],
+"E154": [
+"Brown FK",
+"brown fk"
+],
+"E155": [
+"Brown HT",
+"brown ht"
+],
+"E160a": [
+"Karotenler"
+],
+"E160b": [
+"Annatto, biksin, norbiksin",
+"annatto",
+"anatto",
+"biksin",
+"norbiksin"
+],
+"E160c": [
+"Paprika ekstraktı, kapsantin, kapsorubin",
+"kapsantin",
+"kapsorubin"
+],
+"E160d": [
+"Likopen",
+"likopen"
+],
+"E160e": [
+"Beta-apo-8'-karotenal",
+"beta-apo-8'-karotenal"
+],
+"E161b": [
+"Lutein",
+"lutein"
+],
+"E161g": [
+"Kantaksantin",
+"kantaksantin"
+],
+"E162": [
+"Pancar kırmızısı, betanin",
+"pancar kırmızısı",
+"pancar kökü kırmızısı",
+"betanin"
+],
+"E163": [
+"Antosiyaninler",
+"antosiyanin"
+],
+"E170": [
+"Kalsiyum karbonat"
+],
+"E171": [
+"Titanyum dioksit",
+"titanyum dioksit"
+],
+"E172": [
+"Demir oksitler ve hidroksitler",
+"demir oksit",
+"demir hidroksit"
+],
+"E173": [
+"Alüminyum"
+],
+"E174": [
+"Gümüş"
+],
+"E175": [
+"Altın"
+],
+"E180": [
+"Litolrubin BK",
+"litolrubin bk"
+],
+"E200": [
+"Sorbik asit",
+"sorbik asit"
+],
+"E202": [
+"Potasyum sorbat",
+"potasyum sorbat"
+],
+"E203": [
+"Kalsiyum sorbat",
+"kalsiyum sorbat"
+],
+"E210": [
+"Benzoik asit",
+"benzoik asit"
+],
+"E211": [
+"Sodyum benzoat",
+"sodyum benzoat"
+],
+"E212": [
+"Potasyum benzoat",
+"potasyum benzoat"
+],
+"E213": [
+"Kalsiyum benzoat",
+"kalsiyum benzoat"
+],
+"E214": [
+"Etil p-hidroksibenzoat",
+"etil p-hidroksibenzoat"
+],
+"E215": [
+"Sodyum etil p-hidroksibenzoat",
+"sodyum etil p-hidroksibenzoat"
+],
+"E218": [
+"Metil p-hidroksibenzoat",
+"metil p-hidroksibenzoat"
+],
+"E219": [
+"Sodyum metil p-hidroksibenzoat",
+"sodyum metil p-hidroksibenzoat"
+],
+"E220": [
+"Kükürt dioksit",
+"kükürt dioksit"
+],
+"E221": [
+"Sodyum sülfit",
+"sodyum sülfit"
+],
+"E222": [
+"Sodyum hidrojen sülfit",
+"sodyum hidrojen sülfit"
+],
+"E223": [
+"Sodyum metabisülfit",
+"sodyum metabisülfit"
+],
+"E224": [
+"Potasyum metabisülfit",
+"potasyum metabisülfit"
+],
+"E226": [
+"Kalsiyum sülfit",
+"kalsiyum sülfit"
+],
+"E227": [
+"Kalsiyum hidrojen sülfit",
+"kalsiyum hidrojen sülfit"
+],
+"E228": [
+"Potasyum hidrojen sülfit",
+"potasyum hidrojen sülfit"
+],
+"E234": [
+"Nisin",
+"nisin"
+],
+"E235": [
+"Natamisin",
+"natamisin"
+],
+"E239": [
+"Hekzametilen tetramin",
+"hekzametilen tetramin"
+],
+"E242": [
+"Dimetil dikarbonat",
+"dimetil dikarbonat"
+],
+"E249": [
+"Potasyum nitrit",
+"potasyum nitrit"
+],
+"E250": [
+"Sodyum nitrit",
+"sodyum nitrit"
+],
+"E251": [
+"Sodyum nitrat",
+"sodyum nitrat"
+],
+"E252": [
+"Potasyum nitrat",
+"potasyum nitrat"
+],
+"E260": [
+"Asetik asit",
+"asetik asit"
+],
+"E261": [
+"Potasyum asetat",
+"potasyum asetat"
+],
+"E262": [
+"Sodyum asetatlar",
+"sodyum asetat",
+"sodyum diasetat"
+],
+"E263": [
+"Kalsiyum asetat",
+"kalsiyum asetat"
+],
+"E270": [
+"Laktik asit",
+"laktik asit"
+],
+"E280": [
+"Propiyonik asit",
+"propiyonik asit",
+"propionik asit"
+],
+"E281": [
+"Sodyum propiyonat",
+"sodyum propiyonat",
+"sodyum propionat"
+],
+"E282": [
+"Kalsiyum propiyonat",
+"kalsiyum propiyonat",
+"kalsiyum propionat"
+],
+"E283": [
+"Potasyum propiyonat",
+"potasyum propiyonat",
+"potasyum propionat"
+],
+"E284": [
+"Borik asit",
+"borik asit"
+],
+"E285": [
+"Sodyum tetraborat (boraks)",
+"sodyum tetraborat",
+"boraks"
+],
+"E290": [
+"Karbondioksit",
+"karbondioksit",
+"karbon dioksit"
+],
+"E296": [
+"Malik asit",
+"malik asit"
+],
+"E297": [
+"Fumarik asit",
+"fumarik asit"
+],
+"E300": [
+"Askorbik asit"
+],
+"E301": [
+"Sodyum askorbat"
+],
+"E302": [
+"Kalsiyum askorbat"
+],
+"E304": [
+"Askorbil palmitat",
+"askorbil palmitat",
+"askorbik asidin yağ asidi ester"
+],
+"E306": [
+"Tokoferolce zengin ekstrakt",
+"tokoferolce zengin ekstrakt"
+],
+"E307": [
+"Alfa-tokoferol"
+],
+"E308": [
+"Gama-tokoferol"
+],
+"E309": [
+"Delta-tokoferol"
+],
+"E310": [
+"Propil gallat",
+"propil gallat"
+],
+"E311": [
+"Oktil gallat",
+"oktil gallat"
+],
+"E312": [
+"Dodesil gallat",
+"dodesil gallat"
+],
+"E315": [
+"Eritorbik asit",
+"eritorbik asit"
+],
+"E316": [
+"Sodyum eritorbat",
+"sodyum eritorbat"
+],
+"E319": [
+"Tersiyer bütil hidrokinon (TBHQ)",
+"tbhq",
+"tersiyer bütil hidrokinon"
+],
+"E320": [
+"Bütillendirilmiş hidroksianisol (BHA)",
+"bha",
+"bütillendirilmiş hidroksianisol"
+],
+"E321": [
+"Bütillendirilmiş hidroksitoluen (BHT)",
+"bht",
+"bütillendirilmiş hidroksitoluen"
+],
+"E322": [
+"Lesitinler",
+"lesitin"
+],
+"E325": [
+"Sodyum laktat",
+"sodyum laktat"
+],
+"E326": [
+"Potasyum laktat",
+"potasyum laktat"
+],
+"E327": [
+"Kalsiyum laktat",
+"kalsiyum laktat"
+],
+"E330": [
+"Sitrik asit",
+"sitrik asit"
+],
+"E331": [
+"Sodyum sitratlar",
+"sodyum sitrat"
+],
+"E332": [
+"Potasyum sitratlar",
+"potasyum sitrat"
+],
+"E333": [
+"Kalsiyum sitratlar",
+"kalsiyum sitrat"
+],
+"E334": [
+"Tartarik asit",
+"tartarik asit"
+],
+"E335": [
+"Sodyum tartaratlar",
+"sodyum tartarat"
+],
+"E336": [
+"Potasyum tartaratlar",
+"potasyum tartarat"
+],
+"E337": [
+"Sodyum potasyum tartarat",
+"sodyum potasyum tartarat"
+],
+"E338": [
+"Fosforik asit",
+"fosforik asit"
+],
+"E339": [
+"Sodyum fosfatlar",
+"sodyum fosfat"
+],
+"E340": [
+"Potasyum fosfatlar",
+"potasyum fosfat"
+],
+"E341": [
+"Kalsiyum fosfatlar",
+"kalsiyum fosfat"
+],
+"E343": [
+"Magnezyum fosfatlar",
+"magnezyum fosfat"
+],
+"E350": [
+"Sodyum malatlar",
+"sodyum malat"
+],
+"E351": [
+"Potasyum malat",
+"potasyum malat"
+],
+"E352": [
+"Kalsiyum malatlar",
+"kalsiyum malat"
+],
+"E353": [
+"Metatartarik asit",
+"metatartarik asit"
+],
+"E354": [
+"Kalsiyum tartarat",
+"kalsiyum tartarat"
+],
+"E355": [
+"Adipik asit",
+"adipik asit"
+],
+"E356": [
+"Sodyum adipat",
+"sodyum adipat"
+],
+"E357": [
+"Potasyum adipat",
+"potasyum adipat"
+],
+"E363": [
+"Süksinik asit",
+"süksinik asit"
+],
+"E380": [
+"Triamonyum sitrat",
+"triamonyum sitrat"
+],
+"E385": [
+"Kalsiyum disodyum EDTA",
+"edta",
+"kalsiyum disodyum etilen diamin tetra asetat"
+],
+"E392": [
+"Biberiye ekstraktı",
+"biberiye ekstrakt"
+],
+"E400": [
+"Aljinik asit",
+"aljinik asit"
+],
+"E401": [
+"Sodyum aljinat",
+"sodyum aljinat"
+],
+"E402": [
+"Potasyum aljinat",
+"potasyum aljinat"
+],
+"E403": [
+"Amonyum aljinat",
+"amonyum aljinat"
+],
+"E404": [
+"Kalsiyum aljinat",
+"kalsiyum aljinat"
+],
+"E405": [
+"Propan-1,2-diol aljinat",
+"propan-1,2-diol aljinat"
+],
+"E406": [
+"Agar",
+"agar"
+],
+"E407": [
+"Karragenan",
+"karragenan",
+"karagenan"
+],
+"E407a": [
+"İşlenmiş eucheuma deniz yosunu",
+"i̇şlenmiş eucheuma deniz yosunu"
+],
+"E410": [
+"Keçiboynuzu gamı",
+"keçiboynuzu gam",
+"keçiboynuzu zamk",
+"keçiboynuzu sakız",
+"keçiboynuzu çekirdeği un",
+"locust bean gum"
+],
+"E412": [
+"Guar gam",
+"guar gam",
+"guar sakız",
+"guar zamk"
+],
+"E413": [
+"Kitre gamı",
+"kitre",
+"tragacanth"
+],
+"E414": [
+"Akasya gamı (gum arabik)",
+"akasya gam",
+"akasya zamk",
+"arap zamk",
+"gum arabik",
+"gam arabik"
+],
+"E415": [
+"Ksantan gam",
+"ksantan",
+"xanthan"
+],
+"E416": [
+"Karaya gam",
+"karaya gam"
+],
+"E417": [
+"Tara gam",
+"tara gam"
+],
+"E418": [
+"Jellan gam",
+"jellan",
+"gellan"
+],
+"E420": [
+"Sorbitol",
+"sorbitol"
+],
+"E421": [
+"Mannitol",
+"mannitol"
+],
+"E422": [
+"Gliserol",
+"gliserol",
+"gliserin"
+],
+"E425": [
+"Konjak",
+"konjak"
+],
+"E426": [
+"Soya fasulyesi hemiselülozu",
+"soya hemiselüloz",
+"soya fasulyesi hemiselüloz"
+],
+"E427": [
+"Cassia gam",
+"cassia gam",
+"sinameki gam"
+],
+"E432": [
+"Polisorbat 20",
+"polisorbat 20",
+"polioksietilen sorbitan monolaurat"
+],
+"E433": [
+"Polisorbat 80",
+"polisorbat 80",
+"polioksietilen sorbitan monooleat"
+],
+"E434": [
+"Polisorbat 40",
+"polisorbat 40",
+"polioksietilen sorbitan monopalmitat"
+],
+"E435": [
+"Polisorbat 60",
+"polisorbat 60",
+"polioksietilen sorbitan monostearat"
+],
+"E436": [
+"Polisorbat 65",
+"polisorbat 65",
+"polioksietilen sorbitan tristearat"
+],
+"E440": [
+"Pektinler",
+"pektin"
+],
+"E442": [
+"Amonyum fosfatidler",
+"amonyum fosfatid"
+],
+"E444": [
+"Sukroz asetat izobütirat",
+"sukroz asetat izobütirat"
+],
+"E445": [
+"Ağaç reçinesinin gliserol esterleri",
+"ağaç reçinesinin gliserol ester"
+],
+"E450": [
+"Difosfatlar",
+"difosfat"
+],
+"E451": [
+"Trifosfatlar",
+"trifosfat"
+],
+"E452": [
+"Polifosfatlar",
+"polifosfat"
+],
+"E459": [
+"Beta-siklodekstrin",
+"beta-siklodekstrin"
+],
+"E460": [
+"Selüloz",
+"selüloz",
+"mikrokristal selüloz",
+"mikrokristalin selüloz",
+"toz selüloz"
+],
+"E461": [
+"Metil selüloz",
+"metil selüloz",
+"metilselüloz"
+],
+"E462": [
+"Etil selüloz",
+"etil selüloz",
+"etilselüloz"
+],
+"E463": [
+"Hidroksipropil selüloz",
+"hidroksipropil selüloz",
+"hidroksi propil selüloz"
+],
+"E464": [
+"Hidroksipropil metil selüloz",
+"hidroksipropil metil selüloz",
+"hidroksi propil metil selüloz",
+"hidroksipropil metilselüloz"
+],
+"E465": [
+"Etil metil selüloz",
+"etil metil selüloz"
+],
+"E466": [
+"Karboksimetil selüloz",
+"karboksimetil selüloz",
+"karboksi metil selüloz",
+"karboksimetilselüloz"
+],
+"E468": [
+"Çapraz bağlı sodyum karboksimetil selüloz",
+"çapraz bağlı sodyum karboksimetil selüloz",
+"çapraz bağlı sodyum karboksi metil selüloz"
+],
+"E469": [
+"Enzimatik hidrolize karboksimetil selüloz",
+"enzimatik hidrolize karboksimetil selüloz",
+"enzimatik hidrolize karboksi metil selüloz"
+],
+"E470a": [
+"Yağ asitlerinin sodyum, potasyum ve kalsiyum tuzları",
+"yağ asitlerinin sodyum, potasyum ve kalsiyum tuz"
+],
+"E470b": [
+"Yağ asitlerinin magnezyum tuzları",
+"yağ asitlerinin magnezyum tuz"
+],
+"E471": [
+"Yağ asitlerinin mono ve digliseritleri",
+"mono ve digliserit",
+"mono ve digliserid",
+"mono ve di gliserit",
+"mono ve di gliserid"
+],
+"E472a": [
+"Mono ve digliseritlerin asetik asit esterleri",
+"mono ve digliseritlerin asetik asit ester",
+"mono ve digliseridlerin asetik asit ester",
+"mono ve digliseritlerinin asetik asit ester",
+"mono ve digliseridlerinin asetik asit ester"
+],
+"E472b": [
+"Mono ve digliseritlerin laktik asit esterleri",
+"mono ve digliseritlerin laktik asit ester",
+"mono ve digliseridlerin laktik asit ester",
+"mono ve digliseritlerinin laktik asit ester",
+"mono ve digliseridlerinin laktik asit ester"
+],
+"E472c": [
+"Mono ve digliseritlerin sitrik asit esterleri",
+"mono ve digliseritlerin sitrik asit ester",
+"mono ve digliseridlerin sitrik asit ester",
+"mono ve digliseritlerinin sitrik asit ester",
+"mono ve digliseridlerinin sitrik asit ester"
+],
+"E472d": [
+"Mono ve digliseritlerin tartarik asit esterleri",
+"mono ve digliseritlerin tartarik asit ester",
+"mono ve digliseridlerin tartarik asit ester",
+"mono ve digliseritlerinin tartarik asit ester",
+"mono ve digliseridlerinin tartarik asit ester"
+],
+"E472e": [
+"Mono ve digliseritlerin mono ve diasetil tartarik asit esterleri",
+"mono ve digliseritlerin mono ve diasetil tartarik asit ester",
+"mono ve digliseridlerin mono ve diasetil tartarik asit ester",
+"mono ve digliseritlerinin mono ve diasetil tartarik asit ester",
+"mono ve digliseridlerinin mono ve diasetil tartarik asit ester",
+"datem"
+],
+"E472f": [
+"Mono ve digliseritlerin karışık asetik ve tartarik asit esterleri",
+"mono ve digliseritlerin karışık asetik ve tartarik asit ester",
+"mono ve digliseritlerinin karışık asetik ve tartarik asit ester"
+],
+"E473": [
+"Yağ asitlerinin sukroz esterleri",
+"sukroz ester"
+],
+"E474": [
+"Sukrogliseritler",
+"sukrogliserit",
+"sukrogliserid"
+],
+"E475": [
+"Yağ asitlerinin poligliserol esterleri",
+"poligliserol ester"
+],
+"E476": [
+"Poligliserol polirisinoleat",
+"poligliserol polirisinoleat",
+"pgpr"
+],
+"E477": [
+"Yağ asitlerinin propan-1,2-diol esterleri",
+"propan-1,2-diol ester",
+"propilen glikol ester"
+],
+"E481": [
+"Sodyum stearoil-2-laktilat",
+"sodyum stearoil-2-laktilat",
+"sodyum stearoil laktilat",
+"sodyum stearol-2-laktilat"
+],
+"E482": [
+"Kalsiyum stearoil-2-laktilat",
+"kalsiyum stearoil-2-laktilat",
+"kalsiyum stearoil laktilat",
+"kalsiyum stearol-2-laktilat"
+],
+"E483": [
+"Stearil tartarat",
+"stearil tartarat"
+],
+"E491": [
+"Sorbitan monostearat",
+"sorbitan monostearat"
+],
+"E492": [
+"Sorbitan tristearat",
+"sorbitan tristearat"
+],
+"E493": [
+"Sorbitan monolaurat",
+"sorbitan monolaurat"
+],
+"E494": [
+"Sorbitan monooleat",
+"sorbitan monooleat"
+],
+"E495": [
+"Sorbitan monopalmitat",
+"sorbitan monopalmitat"
+],
+"E500": [
+"Sodyum karbonatlar",
+"sodyum karbonat",
+"sodyum bikarbonat",
+"sodyum hidrojen karbonat",
+"sodyum seskikarbonat"
+],
+"E501": [
+"Potasyum karbonatlar",
+"potasyum karbonat",
+"potasyum bikarbonat",
+"potasyum hidrojen karbonat"
+],
+"E503": [
+"Amonyum karbonatlar",
+"amonyum karbonat",
+"amonyum bikarbonat",
+"amonyum hidrojen karbonat"
+],
+"E504": [
+"Magnezyum karbonatlar",
+"magnezyum karbonat",
+"magnezyum hidrojen karbonat"
+],
+"E507": [
+"Hidroklorik asit",
+"hidroklorik asit"
+],
+"E508": [
+"Potasyum klorür",
+"potasyum klorür"
+],
+"E509": [
+"Kalsiyum klorür",
+"kalsiyum klorür"
+],
+"E511": [
+"Magnezyum klorür",
+"magnezyum klorür"
+],
+"E512": [
+"Kalay klorür",
+"kalay klorür"
+],
+"E513": [
+"Sülfürik asit",
+"sülfürik asit"
+],
+"E514": [
+"Sodyum sülfatlar",
+"sodyum sülfat"
+],
+"E515": [
+"Potasyum sülfatlar",
+"potasyum sülfat"
+],
+"E516": [
+"Kalsiyum sülfat",
+"kalsiyum sülfat"
+],
+"E517": [
+"Amonyum sülfat",
+"amonyum sülfat"
+],
+"E520": [
+"Alüminyum sülfat",
+"alüminyum sülfat"
+],
+"E521": [
+"Alüminyum sodyum sülfat",
+"alüminyum sodyum sülfat"
+],
+"E522": [
+"Alüminyum potasyum sülfat",
+"alüminyum potasyum sülfat"
+],
+"E523": [
+"Alüminyum amonyum sülfat",
+"alüminyum amonyum sülfat"
+],
+"E524": [
+"Sodyum hidroksit",
+"sodyum hidroksit"
+],
+"E525": [
+"Potasyum hidroksit",
+"potasyum hidroksit"
+],
+"E526": [
+"Kalsiyum hidroksit",
+"kalsiyum hidroksit"
+],
+"E527": [
+"Amonyum hidroksit",
+"amonyum hidroksit"
+],
+"E528": [
+"Magnezyum hidroksit",
+"magnezyum hidroksit"
+],
+"E529": [
+"Kalsiyum oksit",
+"kalsiyum oksit"
+],
+"E530": [
+"Magnezyum oksit",
+"magnezyum oksit"
+],
+"E535": [
+"Sodyum ferrosiyanür",
+"sodyum ferrosiyanür"
+],
+"E536": [
+"Potasyum ferrosiyanür",
+"potasyum ferrosiyanür"
+],
+"E538": [
+"Kalsiyum ferrosiyanür",
+"kalsiyum ferrosiyanür"
+],
+"E541": [
+"Sodyum alüminyum fosfat",
+"sodyum alüminyum fosfat"
+],
+"E551": [
+"Silikon dioksit",
+"silikon dioksit",
+"silisyum dioksit"
+],
+"E552": [
+"Kalsiyum silikat",
+"kalsiyum silikat"
+],
+"E553a": [
+"Magnezyum silikat",
+"magnezyum silikat"
+],
+"E553b": [
+"Talk",
+"talk"
+],
+"E554": [
+"Sodyum alüminyum silikat",
+"sodyum alüminyum silikat"
+],
+"E555": [
+"Potasyum alüminyum silikat",
+"potasyum alüminyum silikat"
+],
+"E556": [
+"Kalsiyum alüminyum silikat",
+"kalsiyum alüminyum silikat"
+],
+"E558": [
+"Bentonit",
+"bentonit"
+],
+"E559": [
+"Alüminyum silikat (kaolin)",
+"alüminyum silikat",
+"kaolin"
+],
+"E570": [
+"Yağ asitleri"
+],
+"E574": [
+"Glukonik asit",
+"glukonik asit"
+],
+"E575": [
+"Glukono-delta-lakton",
+"glukono-delta-lakton"
+],
+"E576": [
+"Sodyum glukonat",
+"sodyum glukonat"
+],
+"E577": [
+"Potasyum glukonat",
+"potasyum glukonat"
+],
+"E578": [
+"Kalsiyum glukonat",
+"kalsiyum glukonat"
+],
+"E579": [
+"Ferro glukonat",
+"ferro glukonat",
+"ferroglukonat"
+],
+"E585": [
+"Ferro laktat",
+"ferro laktat",
+"ferrolaktat"
+],
+"E620": [
+"Glutamik asit",
+"glutamik asit"
+],
+"E621": [
+"Monosodyum glutamat",
+"monosodyum glutamat",
+"msg"
+],
+"E622": [
+"Monopotasyum glutamat",
+"monopotasyum glutamat"
+],
+"E623": [
+"Kalsiyum diglutamat",
+"kalsiyum diglutamat"
+],
+"E624": [
+"Monoamonyum glutamat",
+"monoamonyum glutamat"
+],
+"E625": [
+"Magnezyum diglutamat",
+"magnezyum diglutamat"
+],
+"E626": [
+"Guanilik asit",
+"guanilik asit"
+],
+"E627": [
+"Disodyum guanilat",
+"disodyum guanilat"
+],
+"E628": [
+"Dipotasyum guanilat",
+"dipotasyum guanilat"
+],
+"E629": [
+"Kalsiyum guanilat",
+"kalsiyum guanilat"
+],
+"E630": [
+"İnosinik asit",
+"i̇nosinik asit"
+],
+"E631": [
+"Disodyum inosinat",
+"disodyum inosinat"
+],
+"E632": [
+"Dipotasyum inosinat",
+"dipotasyum inosinat"
+],
+"E633": [
+"Kalsiyum inosinat",
+"kalsiyum inosinat"
+],
+"E634": [
+"Kalsiyum 5'-ribonükleotidler",
+"kalsiyum 5'-ribonükleotid",
+"kalsiyum ribonükleotid"
+],
+"E635": [
+"Disodyum 5'-ribonükleotidler",
+"disodyum 5'-ribonükleotid",
+"disodyum ribonükleotid"
+],
+"E640": [
+"Glisin ve sodyum tuzları",
+"glisin"
+],
+"E650": [
+"Çinko asetat",
+"çinko asetat"
+],
+"E900": [
+"Dimetil polisiloksan",
+"dimetil polisiloksan",
+"dimetilpolisiloksan"
+],
+"E901": [
+"Balmumu",
+"balmumu",
+"bal mumu"
+],
+"E902": [
+"Kandelila mumu",
+"kandelila mumu"
+],
+"E903": [
+"Karnauba mumu",
+"karnauba"
+],
+"E904": [
+"Şellak",
+"şellak"
+],
+"E905": [
+"Mikrokristalin mum",
+"mikrokristalin mum"
+],
+"E912": [
+"Montan asit esterleri",
+"montan asit esterleri"
+],
+"E914": [
+"Oksitlenmiş polietilen mumu",
+"oksitlenmiş polietilen mumu"
+],
+"E920": [
+"L-sistein",
+"l-sistein"
+],
+"E927b": [
+"Karbamid",
+"karbamid"
+],
+"E938": [
+"Argon"
+],
+"E939": [
+"Helyum"
+],
+"E941": [
+"Azot",
+"azot",
+"nitrojen"
+],
+"E942": [
+"Diazot monoksit",
+"diazot monoksit"
+],
+"E943a": [
+"Bütan"
+],
+"E943b": [
+"İzobütan"
+],
+"E944": [
+"Propan"
+],
+"E948": [
+"Oksijen"
+],
+"E949": [
+"Hidrojen"
+],
+"E950": [
+"Asesülfam K",
+"asesülfam",
+"acesulfame"
+],
+"E951": [
+"Aspartam",
+"aspartam"
+],
+"E952": [
+"Siklamatlar",
+"siklamat",
+"siklamik asit"
+],
+"E953": [
+"İzomalt",
+"i̇zomalt"
+],
+"E954": [
+"Sakarin",
+"sakarin",
+"sakkarin"
+],
+"E955": [
+"Sukraloz",
+"sukraloz"
+],
+"E957": [
+"Taumatin",
+"taumatin"
+],
+"E959": [
+"Neohesperidin DC",
+"neohesperidin"
+],
+"E960": [
+"Steviol glikozitleri",
+"steviol"
+],
+"E961": [
+"Neotam",
+"neotam"
+],
+"E962": [
+"Aspartam-asesülfam tuzu",
+"aspartam-asesülfam tuz"
+],
+"E965": [
+"Maltitol",
+"maltitol"
+],
+"E966": [
+"Laktitol",
+"laktitol"
+],
+"E967": [
+"Ksilitol",
+"ksilitol"
+],
+"E968": [
+"Eritritol",
+"eritritol"
+],
+"E969": [
+"Advantam",
+"advantam"
+],
+"E999": [
+"Kuilaya ekstraktı",
+"kuilaya",
+"quillaia"
+],
+"E1103": [
+"İnvertaz",
+"i̇nvertaz"
+],
+"E1105": [
+"Lizozim",
+"lizozim",
+"lisozim"
+],
+"E1200": [
+"Polidekstroz",
+"polidekstroz"
+],
+"E1201": [
+"Polivinilpirolidon",
+"polivinilpirolidon"
+],
+"E1202": [
+"Polivinilpolipirolidon",
+"polivinilpolipirolidon"
+],
+"E1203": [
+"Polivinil alkol",
+"polivinil alkol"
+],
+"E1204": [
+"Pullulan",
+"pullulan"
+],
+"E1404": [
+"Okside nişasta",
+"okside nişasta",
+"okside edilmiş nişasta"
+],
+"E1410": [
+"Mononişasta fosfat",
+"mononişasta fosfat"
+],
+"E1412": [
+"Dinişasta fosfat",
+"dinişasta fosfat"
+],
+"E1413": [
+"Fosfatlandırılmış dinişasta fosfat",
+"fosfatlandırılmış dinişasta fosfat"
+],
+"E1414": [
+"Asetillendirilmiş dinişasta fosfat",
+"asetillendirilmiş dinişasta fosfat"
+],
+"E1420": [
+"Asetillendirilmiş nişasta",
+"asetillendirilmiş nişasta"
+],
+"E1422": [
+"Asetillendirilmiş dinişasta adipat",
+"asetillendirilmiş dinişasta adipat"
+],
+"E1440": [
+"Hidroksipropil nişasta",
+"hidroksipropil nişasta",
+"hidroksi propil nişasta"
+],
+"E1442": [
+"Hidroksipropil dinişasta fosfat",
+"hidroksipropil dinişasta fosfat",
+"hidroksi propil dinişasta fosfat"
+],
+"E1450": [
+"Nişasta sodyum oktenil süksinat",
+"nişasta sodyum oktenil süksinat"
+],
+"E1451": [
+"Asetillendirilmiş okside nişasta",
+"asetillendirilmiş okside nişasta"
+],
+"E1505": [
+"Trietil sitrat",
+"trietil sitrat"
+],
+"E1517": [
+"Gliseril diasetat",
+"gliseril diasetat"
+],
+"E1518": [
+"Gliseril triasetat (triasetin)",
+"gliseril triasetat",
+"triasetin"
+],
+"E1519": [
+"Benzil alkol",
+"benzil alkol"
+],
+"E1520": [
+"Propan-1,2-diol (propilen glikol)",
+"propan-1,2-diol",
+"propilen glikol"
+],
+"E1521": [
+"Polietilen glikol",
+"polietilen glikol",
+"polietilenglikol"
+]
+}
