@@ -127,7 +127,13 @@ const main = async (shopName) => {
           },
           `${categoryUrl}: ${found.size}${expected ? ` / ${expected}` : ''} products`,
         );
-        if (expected && found.size < expected * LOW_COVERAGE)
+        // 0 found = the category address no longer works (moved or renamed): loud even when the site shows no count
+        if (!found.size)
+          warn(
+            { 'event.name': 'scrape.empty_category', 'url.full': categoryUrl },
+            `${shop.source}: no products in ${categoryUrl} - category moved or renamed?`,
+          );
+        else if (expected && found.size < expected * LOW_COVERAGE)
           warn(
             {
               'event.name': 'scrape.low_coverage',
