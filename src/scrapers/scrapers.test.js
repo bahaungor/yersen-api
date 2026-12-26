@@ -1,4 +1,4 @@
-// Run: npm run test:scrapers   (needs Chrome, or BROWSER_CHANNEL=msedge on Windows - see config.js BROWSER)
+// Run: npm test   (needs Chrome, or BROWSER_CHANNEL=msedge on Windows - see config.js BROWSER)
 // Serves tiny local copies of each shop's page STRUCTURE — never touches the real sites.
 // A shop redesign shows up in production as low-coverage / missing-field alerts; copy the new
 // markup pattern into a fixture here, make it pass, and every shop stays covered.
@@ -60,6 +60,24 @@ test('nutrition gets the same keys whatever the shop calls them', () => {
     },
   );
   assert.equal(normalizeNutrition([]), null);
+  // CarrefourSA: a per-portion column between per-100 g and %RA, plus a "reference" line that isn't a nutrient
+  assert.deepEqual(
+    normalizeNutrition([
+      ['Besin Değerleri', '100 g', '1 Porsiyon (25 g)', '%RA*'],
+      ['Enerji ve Besin Öğeleri Referansı', '100', '', ''],
+      ['Enerji (kcal)', '497', '124', '6'],
+      ['Yağ (g)', '26', '6,4', '9'],
+    ]),
+    { energyKcal: { per100: 497, ra: 6 }, fat: { per100: 26, ra: 9 } },
+  );
+  // per-portion column and no RA column: no ra at all (not the portion value)
+  assert.deepEqual(
+    normalizeNutrition([
+      ['', '100 g', '1 porsiyon'],
+      ['Enerji (kcal)', '497', '124'],
+    ]),
+    { energyKcal: { per100: 497 } },
+  );
 });
 
 test('fingerprint: same data = same, any tracked change = different', () => {
@@ -89,6 +107,7 @@ const PAGES = {
   '/carrefour-product': `<div>Marka: <a href="/fellas/b/1">FELLAS</a></div><h1>Fellas Nohut Cipsi 50 g</h1>
     <div><span>CarrefourSA Kartsız</span><span>69,95 TL</span><span>CarrefourSA Kart ile</span><span>49,95 TL</span></div>
     <img alt="Fellas Nohut Cipsi 50 g" src="/img/small.jpg" data-zoom-image="/img/big.jpg"><img alt="logo" src="/img/unrelated.jpg">
+    <img alt="Fellas Nohut Cipsi 50 g" src="/img/label-print.jpg"><!-- later gallery slide: flat print file of the pack, biggest file -->
     <div><div><dt>İçindekiler Bilgisi</dt><dd>Nohut unu (%49), tuz</dd></div><div><dt>Menşei Ülke</dt><dd>Türkiye</dd></div>
       <div><dt>Muhafaza Şartları</dt><dd>Serin yerde.</dd></div></div>
     <table><thead><tr><th>Besin Değerleri</th><th>100 g/ml için</th><th>RA* %</th></tr></thead>
@@ -97,7 +116,7 @@ const PAGES = {
   // Migros: JSON-LD Product, each label in its own <p>, 2-column nutrition table, comma decimals
   '/migros-product': `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Migros Toptan"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org/","@type":"Product","name":"Cipso Klasik 125 G",
-      "image":["/img/big.jpg"],"brand":{"@type":"Brand","name":"CİPSO"},"offers":{"@type":"Offer","priceCurrency":"TRY","price":"59.90"}}</script>
+      "image":["/img/big.jpg","/img/label-print.jpg"],"brand":{"@type":"Brand","name":"CİPSO"},"offers":{"@type":"Offer","priceCurrency":"TRY","price":"59.90"}}</script>
     <h1>Cipso Klasik 125 G</h1><p>59,90 TL (474.46 TL/Kg KDV Hariç)</p>
     <div><h3>Cipso Klasik 125 G</h3><p></p>
       <p><strong>İçindekiler</strong> Patates, bitkisel yağ, tuz. </p>
@@ -130,6 +149,10 @@ const PAGES = {
       more();
       addEventListener('scroll', () => { if (innerHeight + scrollY > document.body.scrollHeight - 2500) setTimeout(more, 300); });
     </script>`,
+  // Product list drawn by JavaScript after the page loads
+  '/late?sayfa=1': `<h1>Bar ve Gofret</h1><aside><div>3 ürün</div><div>Kategoriler</div></aside><div id="list"></div>
+    <script>setTimeout(() => { document.getElementById('list').innerHTML = '<a href="/x-p-11">x</a><a href="/y-p-12">y</a><a href="/z-p-13">z</a>'; }, 1500);</script>`,
+  '/late?sayfa=2': '<h1>Bar ve Gofret</h1><div>3 ürün</div>',
   '/blocked':
     '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>',
 };
@@ -138,6 +161,7 @@ const IMAGES = {
   '/img/big.jpg': 5000,
   '/img/thumb.jpg': 50,
   '/img/unrelated.jpg': 99999,
+  '/img/label-print.jpg': 50000,
 };
 
 test('reads listings and product pages of every shop layout', async (t) => {
@@ -183,9 +207,16 @@ test('reads listings and product pages of every shop layout', async (t) => {
         nutrition: { energyKcal: { per100: 413, ra: 21 }, salt: { per100: 0.8, ra: 14 } },
       });
       const image = await biggestImage(ctx, raw.imageUrls);
-      assert.equal(image.body.length, 5000); // zoom image; the unrelated big logo is never a candidate
+      assert.equal(image.body.length, 5000); // zoom size of the MAIN photo; never the big logo or the print file
     },
   );
+
+  await t.test('CarrefourSA: waits for products drawn after page load', async () => {
+    const found = await collectByPages(page, `${base}/late`, carrefoursa);
+    assert.deepEqual([...found.keys()], ['11', '12', '13']);
+    await open(page, `${base}/late?sayfa=1`);
+    assert.equal(await carrefoursa.expectedCount(page), 3);
+  });
 
   await t.test('Migros: JSON-LD first, <p><strong> labels, 2-column table', async () => {
     const { raw, product } = await read('/migros-product');
@@ -199,6 +230,7 @@ test('reads listings and product pages of every shop layout', async (t) => {
       nutrition: { energyKcal: { per100: 535 }, fat: { per100: 35 } },
     });
     assert.ok(raw.imageUrls.includes(`${base}/img/big.jpg`));
+    assert.ok(!raw.imageUrls.includes(`${base}/img/label-print.jpg`)); // only the first JSON-LD image is the main photo
     assert.equal(migros.expectedCount, undefined); // its count includes unlisted products
   });
 

@@ -5,7 +5,9 @@ const { R2_ACCESS_KEY_ID, R2_BUCKET, R2_ENDPOINT, R2_SECRET_ACCESS_KEY } = requi
 
 // Crash at start, not after scraping everything (same idea as session.js)
 if (!R2_ENDPOINT || !R2_BUCKET || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY)
-  throw new Error('R2 is not configured: set R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY');
+  throw new Error(
+    'R2 is not configured: set R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY',
+  );
 
 const r2 = new AwsClient({
   accessKeyId: R2_ACCESS_KEY_ID,

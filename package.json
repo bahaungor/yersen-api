@@ -15,7 +15,8 @@
     "lpush": "docker build -t yersen-api --target prod . && docker tag yersen-api localhost:5001/yersen-api:v1 && docker push localhost:5001/yersen-api:v1",
     "start": "node --import ./instrument.js server.js",
     "scrape": "node --env-file-if-exists=.env --import ./instrument.js src/jobs/scrape.js",
-    "test:scrapers": "node --env-file-if-exists=.env --test \"src/scrapers/*.test.js\""
+    "additives:refresh": "node --env-file-if-exists=.env src/jobs/refresh-additives.js",
+    "test": "node --env-file-if-exists=.env --test \"src/**/*.test.js\""
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",

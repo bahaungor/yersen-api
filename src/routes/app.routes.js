@@ -11,6 +11,9 @@ const { getUser } = require('../controllers/example');
 const settings = require('../controllers/settings');
 const vehicles = require('../controllers/vehicles');
 const products = require('../controllers/products');
+const additives = require('../controllers/additives');
+const preferences = require('../controllers/preferences');
+const { limit } = require('../utils/rateLimit');
 
 // CREATE ROUTES TO CALL FUNCTIONS ON CERTAIN REQUESTS
 router.get('/example/:id', getUser);
@@ -24,9 +27,16 @@ router.get('/vehicles', requireLogin, vehicles.list);
 router.get('/vehicles/:bodyNo', requireLogin, vehicles.get);
 router.patch('/vehicles/:bodyNo/inspections/:part', requireLogin, vehicles.judge);
 
-// Public catalog: no login (reads only)
+// Public catalog: no login
 router.get('/products', products.list);
 router.get('/products/:id', products.get);
+router.post(
+  '/products/:id/report',
+  limit({ name: 'product-report', minutes: 60, max: 5 }),
+  products.report,
+); // 5 per IP per hour
+router.get('/additives', additives.list);
+router.put('/preferences', preferences.save);
 
 // EXPORT ROUTER
 module.exports = router;

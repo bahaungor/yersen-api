@@ -10,6 +10,9 @@
 // coverage and missing-field counts go to logs + GlitchTip (see jobs/scrape.js).
 
 const { createHash } = require('node:crypto');
+// Browser globals for the functions below that run INSIDE the page (page.evaluate). In Node they're
+// undefined and never used; this line only tells the linter they exist
+const { window, document, location, NodeFilter } = globalThis;
 
 class BlockedError extends Error {}
 
@@ -53,6 +56,16 @@ const collectByPages = async (page, url, { productLink, pageUrl }) => {
   const found = new Map();
   for (let n = 1; n <= 200; n++) {
     await open(page, pageUrl(url, n));
+    // The product list can appear late, and some pages reload or redirect themselves right after opening:
+    // keep checking for a product link for up to 15s (past the last page there are none, that's the normal end)
+    const hasProduct = (src) =>
+      [...document.querySelectorAll('a[href]')].some((a) => new RegExp(src).test(a.href));
+    for (
+      const until = Date.now() + 15_000;
+      Date.now() < until;
+      await page.waitForTimeout(500).catch(() => {})
+    )
+      if (await page.evaluate(hasProduct, productLink.source).catch(() => false)) break; // error = page was mid-reload
     const before = found.size;
     await addLinks(page, productLink, found);
     if (found.size === before) break;
@@ -141,17 +154,23 @@ function readPage() {
     ) ||
     null;
 
-  // 4) Image candidates: JSON-LD + og:image + <img> whose alt holds the name (+srcset, lazy/zoom data-*, wrapping link)
+  // 4) Image candidates = sizes of the MAIN photo only: the first JSON-LD image, og:image (the share picture)
+  //    and the FIRST <img> whose alt holds the name (+srcset, lazy/zoom data-*, wrapping link).
+  //    Later gallery pictures are skipped on purpose: back of pack, and the flat print file of the label,
+  //    which is often the biggest file of all (full of small text) but is not a photo of the product
   const imageUrls = new Set();
   const add = (u) => {
     try {
       if (u && !String(u).startsWith('data:')) imageUrls.add(new URL(u, location.href).href);
     } catch {}
   };
-  [].concat(ld?.image || []).forEach((i) => add(typeof i === 'string' ? i : i?.url));
+  const ldImage = [].concat(ld?.image || [])[0];
+  add(typeof ldImage === 'string' ? ldImage : ldImage?.url);
   add(document.querySelector('meta[property="og:image"]')?.content);
-  for (const img of document.querySelectorAll('img')) {
-    if (!name || !img.alt?.includes(name)) continue;
+  const img = name
+    ? [...document.querySelectorAll('img')].find((i) => i.alt?.includes(name))
+    : null;
+  if (img) {
     add(img.getAttribute('src'));
     add(img.currentSrc);
     img.srcset?.split(',').forEach((s) => add(s.trim().split(/\s+/)[0]));
@@ -234,9 +253,26 @@ const NUTRIENTS = [
 // per100 = amount in 100 g/ml; ra = % of daily reference intake (only some shops print it)
 const AMOUNT = /^[<>~≤]?\s*\d[\d.,]*\s*[a-zµ%]*$/i; // "534", "0,19", "<0,5", "15 g" — not "100 g/ml için"
 const normalizeNutrition = (rows) => {
+  // Which column is which, from the header row (not a nutrient, mentions RA/%/porsiyon/için). Some shops add a
+  // per-portion column ("100 g | 1 porsiyon (25 g) | %RA"): only a column whose header says RA or % is "ra".
+  // No header = column 1 is per 100 g, and no ra (better none than a per-portion number shown as a %)
+  const isNutrient = (label) => NUTRIENTS.some(([, re]) => re.test(label ?? ''));
+  const header =
+    rows.find(
+      (r) => !isNutrient(r[0]) && r.some((h, i) => i > 0 && /\bRA\b|%|porsiyon|için/i.test(h)),
+    ) ?? [];
+  const raCol = header.findIndex((h, i) => i > 0 && /\bRA\b|%|referans alım/i.test(h));
+  const perCol = Math.max(
+    1,
+    header.findIndex((h, i) => i > 0 && /100/.test(h) && i !== raCol),
+  );
   const out = {};
-  for (const [label, per100, ra] of rows) {
-    if (!label || !AMOUNT.test(per100?.trim() ?? '')) continue; // header rows ("Besin Değerleri | 100 g/ml için")
+  for (const row of rows) {
+    const [label] = row;
+    const per100 = row[perCol];
+    const ra = raCol > 0 ? row[raCol] : undefined;
+    if (row === header || !label || !AMOUNT.test(per100?.trim() ?? '')) continue; // header rows ("Besin Değerleri | 100 g/ml için")
+    if (/referans|besin (öğeleri|değerleri)/i.test(label)) continue; // "Enerji ve Besin Öğeleri Referansı | 100": a header, not a nutrient
     const key = NUTRIENTS.find(([, re]) => re.test(label))?.[0] ?? label;
     out[key] = {
       per100: parseNumber(per100),
@@ -291,7 +327,7 @@ const contentHash = ({ name, brand, price, currency, ingredients, info, nutritio
     .digest('hex')
     .slice(0, 16);
 
-// Downloads every candidate (same browser session = same cookies) and keeps the biggest file
+// Downloads every candidate (all sizes of the main photo, see readPage) and keeps the biggest file
 // ponytail: biggest file = highest quality; compare pixel sizes if a site ever pads files
 const biggestImage = async (ctx, urls) => {
   let best = null;
