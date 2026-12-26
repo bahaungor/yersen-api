@@ -20,9 +20,11 @@ const CHALLENGE = /just a moment|bir dakika|checking your browser/i; // bot-prot
 const open = async (page, url) => {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page
-    .waitForFunction((src) => !new RegExp(src, 'i').test(document.title), CHALLENGE.source, {
-      timeout: 60_000,
-    })
+    .waitForFunction(
+      (src) => !new RegExp(src, 'i').test(globalThis.document.title),
+      CHALLENGE.source,
+      { timeout: 60_000 },
+    )
     .catch(() => {});
   const h1 = await page
     .locator('h1')
@@ -71,6 +73,7 @@ const collectByScroll = async (page, url, { productLink }) => {
     const before = found.size;
     await addLinks(page, productLink, found);
     const atBottom = await page.evaluate(() => {
+      const { window, document } = globalThis; // runs in the browser
       window.scrollBy(0, window.innerHeight * 0.9);
       return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 10;
     });
@@ -83,6 +86,8 @@ const collectByScroll = async (page, url, { productLink }) => {
 // ---------- PRODUCT PAGE: read everything (runs INSIDE the browser: must be self-contained) ----------
 
 function readPage() {
+  // Runs INSIDE the browser: take its globals from globalThis so Node-side linters don't flag them
+  const { document, location, NodeFilter } = globalThis;
   const text = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
   // 1) schema.org Product (may be nested in arrays / @graph)
@@ -141,17 +146,23 @@ function readPage() {
     ) ||
     null;
 
-  // 4) Image candidates: JSON-LD + og:image + <img> whose alt holds the name (+srcset, lazy/zoom data-*, wrapping link)
+  // 4) Image candidates = sizes of the MAIN photo only: the first JSON-LD image, og:image (the share picture)
+  //    and the FIRST <img> whose alt holds the name (+srcset, lazy/zoom data-*, wrapping link).
+  //    Later gallery pictures are skipped on purpose: back of pack, and the flat print file of the label,
+  //    which is often the biggest file of all (full of small text) but is not a photo of the product
   const imageUrls = new Set();
   const add = (u) => {
     try {
       if (u && !String(u).startsWith('data:')) imageUrls.add(new URL(u, location.href).href);
     } catch {}
   };
-  [].concat(ld?.image || []).forEach((i) => add(typeof i === 'string' ? i : i?.url));
+  const ldImage = [].concat(ld?.image || [])[0];
+  add(typeof ldImage === 'string' ? ldImage : ldImage?.url);
   add(document.querySelector('meta[property="og:image"]')?.content);
-  for (const img of document.querySelectorAll('img')) {
-    if (!name || !img.alt?.includes(name)) continue;
+  const img = name
+    ? [...document.querySelectorAll('img')].find((i) => i.alt?.includes(name))
+    : null;
+  if (img) {
     add(img.getAttribute('src'));
     add(img.currentSrc);
     img.srcset?.split(',').forEach((s) => add(s.trim().split(/\s+/)[0]));
@@ -291,7 +302,7 @@ const contentHash = ({ name, brand, price, currency, ingredients, info, nutritio
     .digest('hex')
     .slice(0, 16);
 
-// Downloads every candidate (same browser session = same cookies) and keeps the biggest file
+// Downloads every candidate (all sizes of the main photo, see readPage) and keeps the biggest file
 // ponytail: biggest file = highest quality; compare pixel sizes if a site ever pads files
 const biggestImage = async (ctx, urls) => {
   let best = null;
