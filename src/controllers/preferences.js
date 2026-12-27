@@ -11,8 +11,9 @@ exports.save = (req, res) => {
   const shop = typeof req.body?.shop === 'string' ? req.body.shop : '';
   if (shop && !Object.hasOwn(SHOPS, shop)) throw new AppError('Geçersiz market', 400, { code: 'SHOP_INVALID' });
   // null = hasn't picked yet (the app shows the picker), [] = picked nothing
-  const avoid = Array.isArray(req.body?.avoid) ? [...new Set(req.body.avoid.filter(isAvoidable))].slice(0, 100) : null;
-  res.cookie('prefs', JSON.stringify({ shop, avoid }), {
+  const avoid = Array.isArray(req.body?.avoid) ? [...new Set(req.body.avoid.filter(isAvoidable))] : null;
+  // codes as one "E621.E631" text, not a list: every code picked must stay under the browser's 4 KB cookie limit
+  res.cookie('prefs', JSON.stringify({ shop, avoid: avoid?.join('.') }), {
     maxAge: 365 * 86400_000,
     sameSite: 'lax',
     secure: ENVIRONMENT !== 'development', // HTTPS only (plain http in dev)

@@ -11,8 +11,8 @@ const MAX_PAGE = 1000; // a huge ?page= would overflow the database's OFFSET
 // ?q=a&q=b arrives as an array: treat anything but text as "no filter"
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 
-// ?avoid=E621,E631,palm-oil → known codes only, each once, at most 100 (unknown ones are dropped, not an error)
-const avoidOf = (req) => [...new Set(text(req.query.avoid).split(',').map((c) => c.trim()).filter(isAvoidable))].slice(0, 100);
+// ?avoid=E621,E631,palm-oil → known codes only, each once (unknown ones are dropped, not an error)
+const avoidOf = (req) => [...new Set(text(req.query.avoid).split(',').map((c) => c.trim()).filter(isAvoidable))];
 
 // ids are numbers: anything else can't exist (and would crash the SQL cast)
 const isId = (id) => /^\d{1,18}$/.test(id);
