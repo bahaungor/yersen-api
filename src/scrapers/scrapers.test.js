@@ -73,7 +73,13 @@ test('nutrition gets the same keys whatever the shop calls them', () => {
     { energyKcal: { per100: 497, ra: 6 }, fat: { per100: 26, ra: 9 } },
   );
   // per-portion column and no RA column: no ra at all (not the portion value)
-  assert.deepEqual(normalizeNutrition([['', '100 g', '1 porsiyon'], ['Enerji (kcal)', '497', '124']]), { energyKcal: { per100: 497 } });
+  assert.deepEqual(
+    normalizeNutrition([
+      ['', '100 g', '1 porsiyon'],
+      ['Enerji (kcal)', '497', '124'],
+    ]),
+    { energyKcal: { per100: 497 } },
+  );
 });
 
 test('fingerprint: same data = same, any tracked change = different', () => {
@@ -100,7 +106,9 @@ const PAGES = {
   '/c?sayfa=1': `<h1>Cips</h1><nav aria-label="Ürün filtreleri"><p>3 ürün</p></nav>
     <a href="/a-p-1?has-promotion">A</a><a href="/b-p-2">B</a><a href="/cipsler/c/1552">category, not product</a>`,
   '/c?sayfa=2': '<h1>Cips</h1><a href="/c-p-3">C</a><p>Toplam 3 / 3 ürün</p>',
-  '/carrefour-product': `<div>Marka: <a href="/fellas/b/1">FELLAS</a></div><h1>Fellas Nohut Cipsi 50 g</h1>
+  '/carrefour-product': `<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"position":1,"item":"https://www.carrefoursa.com/"},
+      {"position":2,"item":"https://www.carrefoursa.com/cipsler/c/1552"},{"position":3,"item":"https://www.carrefoursa.com/fellas-nohut-cipsi-50-g-p-30506057"}]}</script>
+    <div>Marka: <a href="/fellas/b/1">FELLAS</a></div><h1>Fellas Nohut Cipsi 50 g</h1>
     <div><span>CarrefourSA Kartsız</span><span>69,95 TL</span><span>CarrefourSA Kart ile</span><span>49,95 TL</span></div>
     <img alt="Fellas Nohut Cipsi 50 g" src="/img/small.jpg" data-zoom-image="/img/big.jpg"><img alt="logo" src="/img/unrelated.jpg">
     <img alt="Fellas Nohut Cipsi 50 g" src="/img/label-print.jpg"><!-- later gallery slide: flat print file of the pack, biggest file -->
@@ -160,9 +168,12 @@ const PAGES = {
   '/late?sayfa=2': '<h1>Bar ve Gofret</h1><div>3 ürün</div>',
   // Migros (migros.com.tr): hex ids, ?sayfa=N ending on a "sonuç bulamadık" page without count, price drawn
   // after load with "TL" in its own tag, default tab varies, tab content exists only while that tab is open
-  '/m?sayfa=1': '<main><h1>Atıştırmalık</h1><div>2 ürün</div><a href="/biscolata-stix-p-6afb63">a</a><a href="/biscolata-stix-pirinc-p-6afb64">b</a></main>',
+  '/m?sayfa=1':
+    '<main><h1>Atıştırmalık</h1><div>2 ürün</div><a href="/biscolata-stix-p-6afb63">a</a><a href="/biscolata-stix-pirinc-p-6afb64">b</a></main>',
   '/m?sayfa=2': '<main><h1>Atıştırmalık</h1><p>Üzgünüz sonuç bulamadık :(</p></main>',
-  '/m-product': `<header>Sepetim <span>0,00 TL</span></header>
+  '/m-product': `<script type="application/ld+json">{"@type":"WebPage","breadcrumb":{"@type":"BreadcrumbList","itemListElement":[
+      {"position":1,"item":{"@id":"https://www.migros.com.tr/atistirmalik-c-113fb"}},{"position":2,"item":{"@id":"https://www.migros.com.tr/bar-c-11408"}}]}}</script>
+    <header>Sepetim <span>0,00 TL</span></header>
     <main><h1>Biscolata Stix Hindistan Cevizli 36 G</h1><h2><a href="/biscolata-b-227">Biscolata</a></h2><div id="price"></div>
     <div role="tablist"><button role="tab" id="t0" aria-selected="true">Ürün Videosu</button>
       <button role="tab" id="t1">Besin Değerleri</button><button role="tab" id="t2">Ürün Bilgileri</button></div>
@@ -225,7 +236,7 @@ test('reads listings and product pages of every shop layout', async (t) => {
       await open(page, `${base}/c?sayfa=1`);
       assert.equal(await carrefoursa.expectedCount(page), 3);
 
-      const { raw, product } = await read('/carrefour-product');
+      const { raw, product } = await read('/carrefour-product', carrefoursa);
       assert.deepEqual(product, {
         name: 'Fellas Nohut Cipsi 50 g',
         brand: 'FELLAS',
@@ -234,6 +245,7 @@ test('reads listings and product pages of every shop layout', async (t) => {
         ingredients: 'Nohut unu (%49), tuz',
         info: { 'Menşei Ülke': 'Türkiye', 'Muhafaza Şartları': 'Serin yerde.' },
         nutrition: { energyKcal: { per100: 413, ra: 21 }, salt: { per100: 0.8, ra: 14 } },
+        categoryUrl: 'https://www.carrefoursa.com/cipsler/c/1552', // its shelf; the last crumb is the product itself
       });
       const image = await biggestImage(ctx, raw.imageUrls);
       assert.equal(image.body.length, 5000); // zoom size of the MAIN photo; never the big logo or the print file
@@ -248,55 +260,67 @@ test('reads listings and product pages of every shop layout', async (t) => {
     assert.equal(await carrefoursa.expectedCount(page), 3);
   });
 
-  await t.test('JSON-LD first, <p><strong> labels, 2-column table (old Migros Toptan)', async () => {
-    const { raw, product } = await read('/migros-product');
-    assert.deepEqual(product, {
-      name: 'Cipso Klasik 125 g',
-      brand: 'CİPSO',
-      price: 59.9,
-      currency: 'TRY',
-      ingredients: 'Patates, bitkisel yağ, tuz.',
-      info: { Alerjen: 'Eser miktarda süt içerebilir.', Menşei: 'Türkiye' }, // written in capitals on the page
-      nutrition: { energyKcal: { per100: 535 }, fat: { per100: 35 } },
-    });
-    assert.ok(raw.imageUrls.includes(`${base}/img/big.jpg`));
-    assert.ok(!raw.imageUrls.includes(`${base}/img/label-print.jpg`)); // only the first JSON-LD image is the main photo
-  });
+  await t.test(
+    'JSON-LD first, <p><strong> labels, 2-column table (old Migros Toptan)',
+    async () => {
+      const { raw, product } = await read('/migros-product');
+      assert.deepEqual(product, {
+        name: 'Cipso Klasik 125 g',
+        brand: 'CİPSO',
+        price: 59.9,
+        currency: 'TRY',
+        ingredients: 'Patates, bitkisel yağ, tuz.',
+        info: { Alerjen: 'Eser miktarda süt içerebilir.', Menşei: 'Türkiye' }, // written in capitals on the page
+        nutrition: { energyKcal: { per100: 535 }, fat: { per100: 35 } },
+        categoryUrl: null, // no breadcrumb on the page
+      });
+      assert.ok(raw.imageUrls.includes(`${base}/img/big.jpg`));
+      assert.ok(!raw.imageUrls.includes(`${base}/img/label-print.jpg`)); // only the first JSON-LD image is the main photo
+    },
+  );
 
-  await t.test('Migros: hex ids, count from page 1, late split price, brand link, tabs', async () => {
-    const found = await collectByPages(page, `${base}/m`, migros);
-    assert.deepEqual([...found.keys()], ['6afb63', '6afb64']);
-    assert.equal(await migros.expectedCount(page), 2); // read right after listing, as the job does
+  await t.test(
+    'Migros: hex ids, count from page 1, late split price, brand link, tabs',
+    async () => {
+      const found = await collectByPages(page, `${base}/m`, migros);
+      assert.deepEqual([...found.keys()], ['6afb63', '6afb64']);
+      assert.equal(await migros.expectedCount(page), 2); // read right after listing, as the job does
 
-    const { product } = await read('/m-product', migros);
-    assert.deepEqual(product, {
-      name: 'Biscolata Stix Hindistan Cevizli 36 g',
-      brand: 'Biscolata',
-      price: 36.9, // drawn late; never the cart total, the unit price or the earlier "similar products" price
-      currency: 'TRY',
-      ingredients: 'Sütlü çikolata (%55) (Şeker, kakao yağı), bitkisel yağ (palm).', // quotes + repeated label gone
-      info: { 'Alerjen Uyarısı': 'Süt ürünleri içerir.' },
-      nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31.4 } },
-    });
-  });
+      const { product } = await read('/m-product', migros);
+      assert.deepEqual(product, {
+        name: 'Biscolata Stix Hindistan Cevizli 36 g',
+        brand: 'Biscolata',
+        price: 36.9, // drawn late; never the cart total, the unit price or the earlier "similar products" price
+        currency: 'TRY',
+        ingredients: 'Sütlü çikolata (%55) (Şeker, kakao yağı), bitkisel yağ (palm).', // quotes + repeated label gone
+        info: { 'Alerjen Uyarısı': 'Süt ürünleri içerir.' },
+        nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31.4 } },
+        categoryUrl: 'https://www.migros.com.tr/bar-c-11408', // deepest crumb, nested in the WebPage
+      });
+    },
+  );
 
-  await t.test('A101: shown price over hidden one, own "İçindekiler" ignored, brand link, <h2> labels', async () => {
-    const { product } = await read('/a101-product', a101);
-    assert.deepEqual(product, {
-      name: 'Ülker Sütlü Çikolata 60 g',
-      brand: 'ÜLKER',
-      price: 39.5, // shown price, not the hidden ₺4,25
-      currency: 'TRY',
-      ingredients: null, // A101's rewrite, not the label
-      info: {
-        'Saklama Koşulları': 'Kuru ve serin bir ortamda muhafaza ediniz.',
-        'Alerjen Uyarısı': 'Soya, süt içerir.',
-        'Ürün Kodu': '27000755',
-        'Üretim Yeri': 'Türkiye',
-      },
-      nutrition: { energyKcal: { per100: 534 }, fiber: { per100: 2.6 } },
-    });
-  });
+  await t.test(
+    'A101: shown price over hidden one, own "İçindekiler" ignored, brand link, <h2> labels',
+    async () => {
+      const { product } = await read('/a101-product', a101);
+      assert.deepEqual(product, {
+        name: 'Ülker Sütlü Çikolata 60 g',
+        brand: 'ÜLKER',
+        price: 39.5, // shown price, not the hidden ₺4,25
+        currency: 'TRY',
+        ingredients: null, // A101's rewrite, not the label
+        info: {
+          'Saklama Koşulları': 'Kuru ve serin bir ortamda muhafaza ediniz.',
+          'Alerjen Uyarısı': 'Soya, süt içerir.',
+          'Ürün Kodu': '27000755',
+          'Üretim Yeri': 'Türkiye',
+        },
+        nutrition: { energyKcal: { per100: 534 }, fiber: { per100: 2.6 } },
+        categoryUrl: null,
+      });
+    },
+  );
 
   await t.test(
     'infinite scroll that removes old items and changes the address (A101)',
@@ -327,27 +351,62 @@ test('reads listings and product pages of every shop layout', async (t) => {
 
   await t.test('ALL-CAPS label text becomes normal text; mixed-case text stays as written', () => {
     const p = toProduct({
-      name: 'Eti Kraker 40 g', brand: 'Eti', prices: ['10,00 TL'], ldPrice: null, nutritionRows: [],
-      info: { İçindekiler: 'BUĞDAY UNU, PALM YAĞI, EMÜLGATÖR (E322, E471), KIRMIZI BİBER, E150D.', Menşei: 'TÜRKİYE', Alerjen: 'Gluten içerir.' },
+      name: 'Eti Kraker 40 g',
+      brand: 'Eti',
+      prices: ['10,00 TL'],
+      ldPrice: null,
+      nutritionRows: [],
+      info: {
+        İçindekiler: 'BUĞDAY UNU, PALM YAĞI, EMÜLGATÖR (E322, E471), KIRMIZI BİBER, E150D.',
+        Menşei: 'TÜRKİYE',
+        Alerjen: 'Gluten içerir.',
+      },
     });
-    assert.equal(p.ingredients, 'Buğday unu, palm yağı, emülgatör (E322, E471), kırmızı biber, E150d.');
+    assert.equal(
+      p.ingredients,
+      'Buğday unu, palm yağı, emülgatör (E322, E471), kırmızı biber, E150d.',
+    );
     assert.deepEqual(p.info, { Menşei: 'Türkiye', Alerjen: 'Gluten içerir.' });
     assert.equal(unshout('Buğday Unu (Gluten içerir), Şeker'), 'Buğday Unu (Gluten içerir), Şeker');
   });
 
   await t.test('label fingerprint ignores formatting, sees real changes', () => {
-    const label = { ingredients: 'Şeker, kakao yağı (%5).', nutrition: { fat: { per100: 31 }, energyKcal: { per100: 540 } }, info: { 'Alerjen Uyarısı': 'Süt içerir.' } };
-    const same = { ingredients: 'İçindekiler: ŞEKER,kakao  yağı (%5)', nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31 } }, info: { 'Alerjen uyarısı': 'Süt içerir' } };
+    const label = {
+      ingredients: 'Şeker, kakao yağı (%5).',
+      nutrition: { fat: { per100: 31 }, energyKcal: { per100: 540 } },
+      info: { 'Alerjen Uyarısı': 'Süt içerir.' },
+    };
+    const same = {
+      ingredients: 'İçindekiler: ŞEKER,kakao  yağı (%5)',
+      nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31 } },
+      info: { 'Alerjen uyarısı': 'Süt içerir' },
+    };
     assert.equal(labelHash(same), labelHash(label));
-    assert.notEqual(labelHash({ ...label, ingredients: 'Şeker, kakao yağı (%5), E322.' }), labelHash(label));
-    assert.notEqual(labelHash({ ...label, nutrition: { fat: { per100: 30 }, energyKcal: { per100: 540 } } }), labelHash(label));
+    assert.notEqual(
+      labelHash({ ...label, ingredients: 'Şeker, kakao yağı (%5), E322.' }),
+      labelHash(label),
+    );
+    assert.notEqual(
+      labelHash({ ...label, nutrition: { fat: { per100: 30 }, energyKcal: { per100: 540 } } }),
+      labelHash(label),
+    );
   });
 
-  await t.test('invisible control characters inside words are dropped (Migros "si\\x1Dtrik")', () => {
-    const p = toProduct({
-      name: 'Tat Sal\x1Dça', brand: 'Tat\x1D', prices: ['10,00 TL'], ldPrice: null, nutritionRows: [],
-      info: { İçindekiler: 'Domates, si\x1Dtr\x1Dik asi\x1Dt', Menşei: 'Tür\x1Dkiye' },
-    });
-    assert.deepEqual([p.name, p.brand, p.ingredients, p.info], ['Tat Salça', 'Tat', 'Domates, sitrik asit', { Menşei: 'Türkiye' }]);
-  });
+  await t.test(
+    'invisible control characters inside words are dropped (Migros "si\\x1Dtrik")',
+    () => {
+      const p = toProduct({
+        name: 'Tat Sal\x1Dça',
+        brand: 'Tat\x1D',
+        prices: ['10,00 TL'],
+        ldPrice: null,
+        nutritionRows: [],
+        info: { İçindekiler: 'Domates, si\x1Dtr\x1Dik asi\x1Dt', Menşei: 'Tür\x1Dkiye' },
+      });
+      assert.deepEqual(
+        [p.name, p.brand, p.ingredients, p.info],
+        ['Tat Salça', 'Tat', 'Domates, sitrik asit', { Menşei: 'Türkiye' }],
+      );
+    },
+  );
 });

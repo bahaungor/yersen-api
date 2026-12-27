@@ -69,11 +69,11 @@ const main = async (shopName) => {
     ignoreDefaultArgs: ['--enable-automation'], // hides the "controlled by automated software" flags
   });
 
-  const stats = { found: 0, saved: 0, changed: 0, failed: 0, noIngredients: 0, noNutrition: 0, noImage: 0 };
+  const stats = { found: 0, saved: 0, changed: 0, failed: 0, noIngredients: 0, noNutrition: 0, noImage: 0, noCategory: 0 };
   try {
     const page = ctx.pages()[0] ?? (await ctx.newPage());
 
-    // 1) Listing: every category → productId → { url, categoryUrl }. First category wins on overlaps
+    // 1) Listing: every category → productId → url
     const list = new Map();
     for (const categoryUrl of shop.categories) {
       try {
@@ -91,7 +91,7 @@ const main = async (shopName) => {
         else if (expected && found.size < expected * LOW_COVERAGE)
           warn({ 'event.name': 'scrape.low_coverage', 'url.full': categoryUrl, 'scrape.found': found.size, 'scrape.expected': expected },
             `${shop.source}: found ${found.size} of ${expected} products in ${categoryUrl} - listing layout changed?`);
-        for (const [id, url] of found) if (!list.has(id)) list.set(id, { url, categoryUrl });
+        for (const [id, url] of found) if (!list.has(id)) list.set(id, url);
       } catch (err) {
         if (err instanceof BlockedError) throw err;
         stats.failed++;
@@ -105,7 +105,7 @@ const main = async (shopName) => {
     const shortForms = new Map(); // short form we can't expand ("Bisk.") → a name it was seen in
 
     // 2) Product pages
-    for (const [sourceId, { url, categoryUrl }] of todo) {
+    for (const [sourceId, url] of todo) {
       try {
         await open(page, url);
         const { raw, product } = await readProduct(page, shop); // throws when name/price are missing
@@ -129,7 +129,7 @@ const main = async (shopName) => {
 
         // Same product at several shops = one product row with one label (models/products.js save)
         const saved = await products.save({
-          ...product, shop: shop.source, shopId: sourceId, url, categoryUrl, imageKey, contentHash: hash, priority: shop.priority,
+          ...product, shop: shop.source, shopId: sourceId, url, imageKey, contentHash: hash, priority: shop.priority,
           matchKey: matchKey(product.brand, product.name),
           labelHash: product.ingredients ? labelHash(product) : null, // no list = nothing that can change the label
           detected: detectedIn(product.ingredients),
@@ -139,6 +139,7 @@ const main = async (shopName) => {
         if (!product.ingredients && shop.trustIngredients !== false) stats.noIngredients++; // A101: none on purpose
         if (!product.nutrition) stats.noNutrition++;
         if (!image) stats.noImage++;
+        if (!product.categoryUrl) stats.noCategory++; // no swap suggestions for it
         for (const w of unknownShortForms(product.name)) shortForms.set(w, product.name);
         logger.info(
           { 'event.name': 'scrape.product', 'event.category': 'job', 'scrape.shop': shop.source, 'url.full': url, 'image.bytes': image?.body.length ?? 0 },
@@ -158,7 +159,7 @@ const main = async (shopName) => {
     }
 
     // Every saved product lacking the same field = that part of the page changed, not "no data"
-    for (const field of ['noIngredients', 'noNutrition', 'noImage'])
+    for (const field of ['noIngredients', 'noNutrition', 'noImage', 'noCategory'])
       if (stats.saved >= 10 && stats[field] / stats.saved > 0.5)
         warn({ 'event.name': 'scrape.missing_fields', 'scrape.field': field, ...stats }, `${shop.source}: ${stats[field]} of ${stats.saved} products have ${field} - page layout changed?`);
 

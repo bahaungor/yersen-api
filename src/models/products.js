@@ -5,18 +5,22 @@ const { pool } = require('../utils/db');
 // By number, not URL: one product can show up under several category addresses (A101)
 exports.scrapedSince = async (shop, hours) =>
   new Set(
-    (await pool.query(
-      'SELECT shop_id FROM listings WHERE shop = $1 AND scraped_at > now() - make_interval(hours => $2)',
-      [shop, hours],
-    )).rows.map((r) => r.shop_id),
+    (
+      await pool.query(
+        'SELECT shop_id FROM listings WHERE shop = $1 AND scraped_at > now() - make_interval(hours => $2)',
+        [shop, hours],
+      )
+    ).rows.map((r) => r.shop_id),
   );
 
 // → { contentHash, imageKey } of the shop's stored listing | null (new)
 exports.current = async (shop, shopId) =>
-  (await pool.query(
-    'SELECT content_hash AS "contentHash", image_key AS "imageKey" FROM listings WHERE shop = $1 AND shop_id = $2',
-    [shop, shopId],
-  )).rows[0] ?? null;
+  (
+    await pool.query(
+      'SELECT content_hash AS "contentHash", image_key AS "imageKey" FROM listings WHERE shop = $1 AND shop_id = $2',
+      [shop, shopId],
+    )
+  ).rows[0] ?? null;
 
 // Product label := l, plus a history row saying where it came from and whether a shop changed it
 const setLabel = (client, productId, listingId, l, changed) =>
@@ -34,34 +38,55 @@ exports.save = async (p) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const old = (await client.query(
-      'SELECT product_id, content_hash, label_hash FROM listings WHERE shop = $1 AND shop_id = $2 FOR UPDATE',
-      [p.shop, p.shopId],
-    )).rows[0];
+    const old = (
+      await client.query(
+        'SELECT product_id, content_hash, label_hash FROM listings WHERE shop = $1 AND shop_id = $2 FOR UPDATE',
+        [p.shop, p.shopId],
+      )
+    ).rows[0];
     // First time seen: the product with the same key (another shop's), else a new one. Linked once, for good:
     // a renamed listing stays with its product. ON CONFLICT … RETURNING = the existing row, race-free
     // (no key = can't be matched = a product of its own; NULL keys never conflict)
     const productId =
       old?.product_id ??
-      (await client.query(
-        `INSERT INTO products (match_key, name) VALUES ($1, $2)
+      (
+        await client.query(
+          `INSERT INTO products (match_key, name) VALUES ($1, $2)
          ON CONFLICT (match_key) DO UPDATE SET match_key = EXCLUDED.match_key RETURNING id`,
-        [p.matchKey, p.name],
-      )).rows[0].id;
-    const product = (await client.query(
-      'SELECT shown_priority, ingredients, nutrition, info, detected FROM products WHERE id = $1 FOR UPDATE',
-      [productId],
-    )).rows[0];
-    const { id: listingId } = (await client.query(
-      `INSERT INTO listings (product_id, shop, shop_id, url, category_url, name, brand, image_key, price, currency, content_hash, label_hash)
+          [p.matchKey, p.name],
+        )
+      ).rows[0].id;
+    const product = (
+      await client.query(
+        'SELECT shown_priority, ingredients, nutrition, info, detected FROM products WHERE id = $1 FOR UPDATE',
+        [productId],
+      )
+    ).rows[0];
+    const { id: listingId } = (
+      await client.query(
+        `INSERT INTO listings (product_id, shop, shop_id, url, category_url, name, brand, image_key, price, currency, content_hash, label_hash)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (shop, shop_id) DO UPDATE SET
          url = EXCLUDED.url, category_url = EXCLUDED.category_url, name = EXCLUDED.name, brand = EXCLUDED.brand,
          image_key = coalesce(EXCLUDED.image_key, listings.image_key), price = EXCLUDED.price, currency = EXCLUDED.currency,
          content_hash = EXCLUDED.content_hash, label_hash = coalesce(EXCLUDED.label_hash, listings.label_hash), scraped_at = now()
        RETURNING id`,
-      [productId, p.shop, p.shopId, p.url, p.categoryUrl, p.name, p.brand, p.imageKey, p.price, p.currency, p.contentHash, p.labelHash],
-    )).rows[0];
+        [
+          productId,
+          p.shop,
+          p.shopId,
+          p.url,
+          p.categoryUrl,
+          p.name,
+          p.brand,
+          p.imageKey,
+          p.price,
+          p.currency,
+          p.contentHash,
+          p.labelHash,
+        ],
+      )
+    ).rows[0];
 
     // Shown name, brand, photo: from the shop with the lowest priority (cleanest names) selling it
     if (product.shown_priority === null || p.priority <= product.shown_priority)
@@ -75,9 +100,19 @@ exports.save = async (p) => {
     //  - first list from this shop, and the most complete  → new label (changed = false: a better reading)
     //  - no list here (or trustIngredients: false)         → never replaces one; only fills missing nutrition
     // A new label without nutrition keeps the one we have
-    const label = { ingredients: p.ingredients, nutrition: p.nutrition ?? product.nutrition, info: p.info, detected: p.detected };
-    if (p.labelHash && old?.label_hash && p.labelHash !== old.label_hash) await setLabel(client, productId, listingId, label, true);
-    else if (p.labelHash && !old?.label_hash && p.ingredients.length > (product.ingredients?.length ?? 0))
+    const label = {
+      ingredients: p.ingredients,
+      nutrition: p.nutrition ?? product.nutrition,
+      info: p.info,
+      detected: p.detected,
+    };
+    if (p.labelHash && old?.label_hash && p.labelHash !== old.label_hash)
+      await setLabel(client, productId, listingId, label, true);
+    else if (
+      p.labelHash &&
+      !old?.label_hash &&
+      p.ingredients.length > (product.ingredients?.length ?? 0)
+    )
       await setLabel(client, productId, listingId, label, false);
     else if (!product.nutrition && p.nutrition)
       await setLabel(client, productId, listingId, { ...product, nutrition: p.nutrition }, false);
@@ -110,10 +145,15 @@ exports.refreshDetected = async (detect) => {
 
 // ---------- Reads for the API (controllers/products.js) ----------
 
-// Turkish-friendly "contains": ignores case AND accents → "cikolata" finds "Çikolata", "isik" finds "IŞIK".
-// chr(775) = the dot some databases leave after lowercasing "İ"; no partner in the 2nd list = removed
+// Search matches the START of words, ignoring case and Turkish letters: "cikolata" finds "Çikolatalı", "isik" finds
+// "IŞIK", "kola" finds "Kola" but not "çikolata". Text → " words like this " (anything else = one space, a space at
+// both ends). chr(775) = the dot some databases leave after lowercasing "İ"; it and apostrophes have no partner in
+// the 2nd list = removed ("Lay’s" = "lays")
 // ponytail: scans every row (fine for thousands); add a pg_trgm index on this expression if search gets slow
-const fold = (sql) => `translate(lower(${sql}), 'ıçğöşü' || chr(775), 'icgosu')`;
+const words = (sql) =>
+  `' ' || regexp_replace(translate(lower(${sql}), 'ıçğöşüâîû''’' || chr(775), 'icgosuaiu'), '[^a-z0-9]+', ' ', 'g') || ' '`;
+const name = words("p.name || ' ' || coalesce(p.brand, '')");
+const query = `trim(${words('$1')})`;
 
 // The product's found items that are on the user's list (avoid = text[] parameter).
 // NULL = no ingredient list: we can't say it contains none
@@ -127,30 +167,35 @@ const card = (p = 'p.', l = 'l.') =>
 
 // q '' = no search, shop '' = every shop, avoid [] = no list, hide = leave out what holds (or may hold) avoided items.
 // Price = the cheapest shop selling it (or the chosen shop's). Order: none avoided, then some avoided,
-// then no ingredient list; then by name
+// then no ingredient list; then whole-word matches first ("kola": "Kola" before "Kolay"); then by name
 exports.list = async ({ q, shop, avoid, hide, limit, offset }) =>
-  (await pool.query(
-    `SELECT ${card()}, ${avoided('$5')} FROM products p
+  (
+    await pool.query(
+      `SELECT ${card()}, ${avoided('$5')} FROM products p
      JOIN LATERAL (SELECT shop, price, currency FROM listings WHERE product_id = p.id AND ($2 = '' OR shop = $2)
                    ORDER BY price NULLS LAST LIMIT 1) l ON true
-     WHERE ${fold("p.name || ' ' || coalesce(p.brand, '')")} LIKE '%' || ${fold('$1')} || '%'
+     WHERE ${name} LIKE '% ' || ${query} || '%'
        AND (NOT $6 OR (p.detected IS NOT NULL AND NOT p.detected && $5::text[]))
-     ORDER BY CASE WHEN p.detected IS NULL THEN 2 WHEN p.detected && $5::text[] THEN 1 ELSE 0 END, p.name, p.id
+     ORDER BY CASE WHEN p.detected IS NULL THEN 2 WHEN p.detected && $5::text[] THEN 1 ELSE 0 END,
+       ${name} NOT LIKE '% ' || ${query} || ' %', p.name, p.id
      LIMIT $3 OFFSET $4`,
-    [q, shop, limit, offset, avoid, hide],
-  )).rows;
+      [q, shop, limit, offset, avoid, hide],
+    )
+  ).rows;
 
 // → product (its cheapest listing's shop and price) + every shop selling it (cheapest first; url only for us)
 //   + label history (newest first) | null. lastSeenAt = when a shop page was last read
 exports.findById = async (id, avoid = []) => {
-  const product = (await pool.query(
-    `SELECT ${card()}, p.ingredients, p.info, p.nutrition, p.detected, ${avoided('$2')},
+  const product = (
+    await pool.query(
+      `SELECT ${card()}, p.ingredients, p.info, p.nutrition, p.detected, ${avoided('$2')},
        (SELECT max(scraped_at) FROM listings WHERE product_id = p.id) AS "lastSeenAt"
      FROM products p
      JOIN LATERAL (SELECT shop, price, currency FROM listings WHERE product_id = p.id ORDER BY price NULLS LAST LIMIT 1) l ON true
      WHERE p.id = $1`,
-    [id, avoid],
-  )).rows[0];
+      [id, avoid],
+    )
+  ).rows[0];
   if (!product) return null;
   const [listings, history] = await Promise.all([
     pool.query(
@@ -168,14 +213,16 @@ exports.findById = async (id, avoid = []) => {
   return { ...product, listings: listings.rows, history: history.rows };
 };
 
-// Same shop + category as one of its listings, none of the avoided items (and a known ingredient list),
-// closest in price → product (with that shop's price) | null
+// Same shop + same shelf (the shop's deepest category) as one of its listings, none of the avoided items (and a
+// known ingredient list), closest in price → product (with that shop's price) | null. No shelf known = no swap
 exports.findSwap = async (id, avoid) =>
-  (await pool.query(
-    `SELECT ${card('s.', 'l2.')} FROM listings l
-     JOIN listings l2 ON l2.shop = l.shop AND l2.category_url IS NOT DISTINCT FROM l.category_url AND l2.product_id <> l.product_id
+  (
+    await pool.query(
+      `SELECT ${card('s.', 'l2.')} FROM listings l
+     JOIN listings l2 ON l2.shop = l.shop AND l2.category_url = l.category_url AND l2.product_id <> l.product_id
      JOIN products s ON s.id = l2.product_id
      WHERE l.product_id = $1 AND s.detected IS NOT NULL AND NOT s.detected && $2::text[]
      ORDER BY abs(l2.price - l.price) NULLS LAST, s.id LIMIT 1`,
-    [id, avoid],
-  )).rows[0] ?? null;
+      [id, avoid],
+    )
+  ).rows[0] ?? null;

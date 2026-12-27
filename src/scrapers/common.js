@@ -24,12 +24,23 @@ const CHALLENGE = /just a moment|bir dakika|checking your browser/i; // bot-prot
 const open = async (page, url) => {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page
-    .waitForFunction((src) => !new RegExp(src, 'i').test(document.title), CHALLENGE.source, { timeout: 60_000 })
+    .waitForFunction((src) => !new RegExp(src, 'i').test(document.title), CHALLENGE.source, {
+      timeout: 60_000,
+    })
     .catch(() => {});
-  const h1 = await page.locator('h1').first().textContent({ timeout: 30_000 }).catch(() => '');
-  if (BLOCKED.test(`${await page.title()} ${h1}`)) throw new BlockedError(`Blocked by the site at ${url}`);
+  const h1 = await page
+    .locator('h1')
+    .first()
+    .textContent({ timeout: 30_000 })
+    .catch(() => '');
+  if (BLOCKED.test(`${await page.title()} ${h1}`))
+    throw new BlockedError(`Blocked by the site at ${url}`);
   // Cookie popup: reject non-essential (privacy) — harmless when there is none
-  await page.getByRole('button', { name: /^reddet$/i }).first().click({ timeout: 1000 }).catch(() => {});
+  await page
+    .getByRole('button', { name: /^reddet$/i })
+    .first()
+    .click({ timeout: 1000 })
+    .catch(() => {});
 };
 
 // ---------- LISTING: category page → Map(productId → url) ----------
@@ -48,8 +59,13 @@ const collectByPages = async (page, url, { productLink, pageUrl }) => {
     await open(page, pageUrl(url, n));
     // The product list can appear late, and some pages reload or redirect themselves right after opening:
     // keep checking for a product link for up to 15s (past the last page there are none, that's the normal end)
-    const hasProduct = (src) => [...document.querySelectorAll('a[href]')].some((a) => new RegExp(src).test(a.href));
-    for (const until = Date.now() + 15_000; Date.now() < until; await page.waitForTimeout(500).catch(() => {}))
+    const hasProduct = (src) =>
+      [...document.querySelectorAll('a[href]')].some((a) => new RegExp(src).test(a.href));
+    for (
+      const until = Date.now() + 15_000;
+      Date.now() < until;
+      await page.waitForTimeout(500).catch(() => {})
+    )
       if (await page.evaluate(hasProduct, productLink.source).catch(() => false)) break; // error = page was mid-reload
     const before = found.size;
     await addLinks(page, productLink, found);
@@ -113,18 +129,23 @@ function readPage() {
   let prices = [];
   let best = Infinity;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = walker.nextNode()); ) {
+  for (let n; (n = walker.nextNode());) {
     if (!/\d,\d{2}/.test(n.nodeValue) || n.parentElement.closest('script,style,noscript')) continue;
     // "46,50" and "TL" can sit in separate tags: use the smallest block around the number that holds a whole price
     let el = n.parentElement;
     let found;
-    while (!(found = text(el).match(PRICE)) && el.parentElement && text(el).length < 40) el = el.parentElement;
+    while (!(found = text(el).match(PRICE)) && el.parentElement && text(el).length < 40)
+      el = el.parentElement;
     if (!found) continue;
     let branch = el; // walk up until the next step is a title ancestor
-    while (branch.parentElement && !chain.includes(branch.parentElement)) branch = branch.parentElement;
+    while (branch.parentElement && !chain.includes(branch.parentElement))
+      branch = branch.parentElement;
     if (branch.querySelector('h1,h2,h3,h4,h5,h6')) continue; // another product's card ("similar products" boxes)
     const up = chain.indexOf(branch.parentElement); // -1 = no title on the page
-    const score = up < 0 ? Infinity : up * 1000 + (up === 0 ? 0 : Math.abs(index(branch) - index(chain[up - 1])));
+    const score =
+      up < 0
+        ? Infinity
+        : up * 1000 + (up === 0 ? 0 : Math.abs(index(branch) - index(chain[up - 1])));
     if (score < best) [best, prices] = [score, []];
     if (score === best) prices.push(...found);
   }
@@ -134,7 +155,9 @@ function readPage() {
     (typeof ld?.brand === 'string' ? ld.brand : ld?.brand?.name) ||
     text(
       [...document.querySelectorAll('a[href]')].find(
-        (a) => /\/markalar?\/|-b-[\da-f]+$/i.test(a.getAttribute('href')) || /^Marka\b/i.test(text(a.parentElement)),
+        (a) =>
+          /\/markalar?\/|-b-[\da-f]+$/i.test(a.getAttribute('href')) ||
+          /^Marka\b/i.test(text(a.parentElement)),
       ),
     ) ||
     null;
@@ -152,12 +175,15 @@ function readPage() {
   const ldImage = [].concat(ld?.image || [])[0];
   add(typeof ldImage === 'string' ? ldImage : ldImage?.url);
   add(document.querySelector('meta[property="og:image"]')?.content);
-  const img = name ? [...document.querySelectorAll('img')].find((i) => i.alt?.includes(name)) : null;
+  const img = name
+    ? [...document.querySelectorAll('img')].find((i) => i.alt?.includes(name))
+    : null;
   if (img) {
     add(img.getAttribute('src'));
     add(img.currentSrc);
     img.srcset?.split(',').forEach((s) => add(s.trim().split(/\s+/)[0]));
-    for (const a of img.attributes) if (a.name.startsWith('data-') && /\.(jpe?g|png|webp)/i.test(a.value)) add(a.value);
+    for (const a of img.attributes)
+      if (a.name.startsWith('data-') && /\.(jpe?g|png|webp)/i.test(a.value)) add(a.value);
     const link = img.closest('a')?.getAttribute('href');
     if (/\.(jpe?g|png|webp)/i.test(link || '')) add(link);
   }
@@ -170,13 +196,18 @@ function readPage() {
     text(el).toLocaleLowerCase('tr').includes('içindekiler'),
   );
   let region = anchor?.parentElement;
-  for (let up = 0; region && up < 4 && region.querySelectorAll(LABELS).length < 2; up++) region = region.parentElement;
+  for (let up = 0; region && up < 4 && region.querySelectorAll(LABELS).length < 2; up++)
+    region = region.parentElement;
   const info = {};
   for (const el of region?.querySelectorAll(LABELS) ?? []) {
     if (!isLabel(el)) continue;
     let value = '';
     for (let n = el.nextSibling; n; n = n.nextSibling) {
-      if (n.nodeType === 1 && (isLabel(n) || n.querySelector(LABELS) || n.matches('table') || n.querySelector('table'))) break;
+      if (
+        n.nodeType === 1 &&
+        (isLabel(n) || n.querySelector(LABELS) || n.matches('table') || n.querySelector('table'))
+      )
+        break;
       value += ` ${n.textContent}`;
     }
     const key = text(el).replace(/:$/, '').trim();
@@ -188,6 +219,25 @@ function readPage() {
   const table = [...document.querySelectorAll('table')].find((t) => /enerji/i.test(t.textContent));
   const nutritionRows = table ? [...table.rows].map((tr) => [...tr.cells].map(text)) : [];
 
+  // 7) Breadcrumb addresses (schema.org BreadcrumbList, wherever it sits: Migros nests it in its WebPage)
+  const findCrumbs = (o) =>
+    !o || typeof o !== 'object'
+      ? null
+      : [].concat(o['@type']).includes('BreadcrumbList')
+        ? o
+        : Object.values(o).reduce((hit, v) => hit ?? findCrumbs(v), null);
+  let crumbs = [];
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      const list = findCrumbs(JSON.parse(s.textContent));
+      if (list)
+        crumbs = []
+          .concat(list.itemListElement ?? [])
+          .map((i) => i.item?.['@id'] ?? i.item)
+          .filter((u) => typeof u === 'string');
+    } catch {} // broken JSON-LD on their side: no category, so no swap suggestion
+  }
+
   return {
     name,
     brand,
@@ -197,6 +247,7 @@ function readPage() {
     imageUrls: [...imageUrls],
     info,
     nutritionRows,
+    crumbs,
   };
 }
 
@@ -234,9 +285,15 @@ const normalizeNutrition = (rows) => {
   // per-portion column ("100 g | 1 porsiyon (25 g) | %RA"): only a column whose header says RA or % is "ra".
   // No header = column 1 is per 100 g, and no ra (better none than a per-portion number shown as a %)
   const isNutrient = (label) => NUTRIENTS.some(([, re]) => re.test(label ?? ''));
-  const header = rows.find((r) => !isNutrient(r[0]) && r.some((h, i) => i > 0 && /\bRA\b|%|porsiyon|için/i.test(h))) ?? [];
+  const header =
+    rows.find(
+      (r) => !isNutrient(r[0]) && r.some((h, i) => i > 0 && /\bRA\b|%|porsiyon|için/i.test(h)),
+    ) ?? [];
   const raCol = header.findIndex((h, i) => i > 0 && /\bRA\b|%|referans alım/i.test(h));
-  const perCol = Math.max(1, header.findIndex((h, i) => i > 0 && /100/.test(h) && i !== raCol));
+  const perCol = Math.max(
+    1,
+    header.findIndex((h, i) => i > 0 && /100/.test(h) && i !== raCol),
+  );
   const out = {};
   for (const row of rows) {
     const [label] = row;
@@ -245,7 +302,10 @@ const normalizeNutrition = (rows) => {
     if (row === header || !label || !AMOUNT.test(per100?.trim() ?? '')) continue; // header rows ("Besin Değerleri | 100 g/ml için")
     if (/referans|besin (öğeleri|değerleri)/i.test(label)) continue; // "Enerji ve Besin Öğeleri Referansı | 100": a header, not a nutrient
     const key = NUTRIENTS.find(([, re]) => re.test(label))?.[0] ?? label;
-    out[key] = { per100: parseNumber(per100), ...(AMOUNT.test(ra?.trim() ?? '') && { ra: parseNumber(ra) }) };
+    out[key] = {
+      per100: parseNumber(per100),
+      ...(AMOUNT.test(ra?.trim() ?? '') && { ra: parseNumber(ra) }),
+    };
   }
   return Object.keys(out).length ? out : null;
 };
@@ -265,9 +325,12 @@ const unshout = (s) => {
 // Browser output → row for the database. No name or price = layout changed → throw (counted as failed)
 // Price = what the page SHOWS; the hidden JSON-LD one only when it shows none (A101's says ₺4,25 for a ₺18,50 item)
 const toProduct = (raw) => {
-  const prices = (raw.prices.length ? raw.prices : [raw.ldPrice]).map(parseNumber).filter((n) => n > 0);
+  const prices = (raw.prices.length ? raw.prices : [raw.ldPrice])
+    .map(parseNumber)
+    .filter((n) => n > 0);
   const name = clean(raw.name);
-  if (!name || !prices.length) throw new Error('No name or price found - did the page layout change?');
+  if (!name || !prices.length)
+    throw new Error('No name or price found - did the page layout change?');
   const ingredientsKey = Object.keys(raw.info).find(isIngredients);
   const info = Object.fromEntries(
     Object.entries(raw.info)
@@ -281,7 +344,14 @@ const toProduct = (raw) => {
     price: Math.min(...prices), // lowest shown (e.g. store-card price)
     currency: raw.currency || 'TRY',
     // Some shops wrap it in quotes and repeat the label: '"İçindekiler : Şeker, ..."' → 'Şeker, ...'
-    ingredients: ingredientsKey ? unshout(clean(raw.info[ingredientsKey]).replace(/^["“\s]*(?:[İi]çindekiler\s*:\s*)?|["”\s]+$/gu, '')) || null : null,
+    ingredients: ingredientsKey
+      ? unshout(
+          clean(raw.info[ingredientsKey]).replace(
+            /^["“\s]*(?:[İi]çindekiler\s*:\s*)?|["”\s]+$/gu,
+            '',
+          ),
+        ) || null
+      : null,
     info,
     nutrition: normalizeNutrition(raw.nutritionRows),
   };
@@ -290,16 +360,21 @@ const toProduct = (raw) => {
 // Open page → product. Some shops draw the price a moment after the page opens: read again until it
 // is shown (max 15s). Shops with `tabs` keep label text in tabs that only exist while open: open
 // each, read again, merge. `trustIngredients: false`: the shop's "İçindekiler" isn't the label's, never used
-const readProduct = async (page, { tabs = [], trustIngredients = true } = {}) => {
+const readProduct = async (page, { tabs = [], trustIngredients = true, productLink } = {}) => {
   let raw;
   for (const until = Date.now() + 15_000; ; await page.waitForTimeout(500)) {
     raw = await page.evaluate(readPage);
     if ((raw.name && raw.prices.some((p) => parseNumber(p) > 0)) || Date.now() > until) break; // not a ₺0,00 cart total
   }
   for (const name of tabs) {
-    const opened = await page.getByRole('tab', { name }).click({ timeout: 5000 })
+    const opened = await page
+      .getByRole('tab', { name })
+      .click({ timeout: 5000 })
       .then(() => page.getByRole('tabpanel', { name }).waitFor({ timeout: 5000 }))
-      .then(() => true, () => false);
+      .then(
+        () => true,
+        () => false,
+      );
     if (!opened) continue; // product without that tab: shows up in the missing-fields counts
     const more = await page.evaluate(readPage);
     Object.assign(raw.info, more.info);
@@ -307,27 +382,52 @@ const readProduct = async (page, { tabs = [], trustIngredients = true } = {}) =>
   }
   const product = toProduct(raw);
   if (!trustIngredients) product.ingredients = null;
+  // Its own shelf, the deepest category ("Dondurma > Buz" → Buz): swaps stay on it. Some shops list the product last
+  product.categoryUrl = raw.crumbs.filter((u) => !productLink?.test(u)).at(-1) ?? null;
   return { raw, product };
 };
 
 // Fingerprint of everything we track. Same fingerprint = nothing changed = no new history row.
 // Keys sorted at every level: the same data in a different order must give the same fingerprint
 const sorted = (v) =>
-  Array.isArray(v) ? v.map(sorted)
-  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])]))
-  : v;
+  Array.isArray(v)
+    ? v.map(sorted)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, sorted(v[k])]),
+        )
+      : v;
 const contentHash = ({ name, brand, price, currency, ingredients, info, nutrition, imageKey }) =>
   createHash('sha256')
-    .update(JSON.stringify(sorted({ name, brand, price, currency, ingredients, info, nutrition, imageKey })))
+    .update(
+      JSON.stringify(
+        sorted({ name, brand, price, currency, ingredients, info, nutrition, imageKey }),
+      ),
+    )
     .digest('hex')
     .slice(0, 16);
 
 // Fingerprint of a label (ingredients, nutrition, other label lines) blind to formatting: case, spaces,
 // punctuation and a leading "İçindekiler:" don't count. Same fingerprint = the shop's label text didn't change
-const plain = (s) => s && s.toLocaleLowerCase('tr').replace(/^\s*içindekiler\s*:?/u, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const plain = (s) =>
+  s &&
+  s
+    .toLocaleLowerCase('tr')
+    .replace(/^\s*içindekiler\s*:?/u, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 const labelHash = ({ ingredients, nutrition, info }) =>
   createHash('sha256')
-    .update(JSON.stringify(sorted({ ingredients: plain(ingredients), nutrition, info: Object.fromEntries(Object.entries(info).map(([k, v]) => [plain(k), plain(v)])) })))
+    .update(
+      JSON.stringify(
+        sorted({
+          ingredients: plain(ingredients),
+          nutrition,
+          info: Object.fromEntries(Object.entries(info).map(([k, v]) => [plain(k), plain(v)])),
+        }),
+      ),
+    )
     .digest('hex')
     .slice(0, 16);
 
@@ -336,10 +436,13 @@ const labelHash = ({ ingredients, nutrition, info }) =>
 // File type from its first bytes, not the server's label (Migros labels some photos as plain files).
 // Anything else (svg icons, placeholders, error pages) → null
 const photoType = (b) =>
-  b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg'
-  : b.subarray(0, 4).toString('hex') === '89504e47' ? 'image/png'
-  : b.subarray(8, 12).toString() === 'WEBP' ? 'image/webp'
-  : null;
+  b[0] === 0xff && b[1] === 0xd8
+    ? 'image/jpeg'
+    : b.subarray(0, 4).toString('hex') === '89504e47'
+      ? 'image/png'
+      : b.subarray(8, 12).toString() === 'WEBP'
+        ? 'image/webp'
+        : null;
 const biggestImage = async (ctx, urls) => {
   let best = null;
   for (const url of urls) {
@@ -354,8 +457,15 @@ const biggestImage = async (ctx, urls) => {
 // "382 Ürün" / "111 ürün bulundu" somewhere in the element → 382 (waits for it: some shops draw it late).
 // Sum = add up all matches (A101 subcategory counts)
 const countIn = async (page, selector, re, { sum = false } = {}) => {
-  const txt = await page.locator(selector).filter({ hasText: re }).first().innerText({ timeout: 15_000 }).catch(() => '');
-  const nums = [...txt.matchAll(new RegExp(re.source, `${re.flags.replace('g', '')}g`))].map((m) => parseNumber(m[1]));
+  const txt = await page
+    .locator(selector)
+    .filter({ hasText: re })
+    .first()
+    .innerText({ timeout: 15_000 })
+    .catch(() => '');
+  const nums = [...txt.matchAll(new RegExp(re.source, `${re.flags.replace('g', '')}g`))].map((m) =>
+    parseNumber(m[1]),
+  );
   return nums.length ? (sum ? nums.reduce((a, b) => a + b, 0) : nums[0]) : null;
 };
 

@@ -16,7 +16,7 @@ module.exports = {
   // the subcategory buttons at the top don't (gone by the time the listing ends)
   expectedCount: (page) => countIn(page, 'main', /\((\d+) Ürün\)/i, { sum: true }),
   // Its "İçindekiler" is A101's own short rewrite, not the label: additives left out (Kinder Süt Dilimi:
-  // "bitkisel yağ, şeker…", no emulsifiers) → "✓ none of your list" would be false. Never used: A101
-  // products get ingredients from the same product at another shop (models/products.js fillIngredients)
+  // "bitkisel yağ, şeker…", no emulsifiers) → "✓ none of your list" would be false. Never used: the label
+  // comes from the same product at another shop (one product, one label: models/products.js save)
   trustIngredients: false,
 };
