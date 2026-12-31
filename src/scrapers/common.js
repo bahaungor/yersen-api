@@ -37,7 +37,7 @@ const open = async (page, url) => {
     throw new BlockedError(`Blocked by the site at ${url}`);
   // Cookie popup: reject non-essential (privacy) — harmless when there is none
   await page
-    .getByRole('button', { name: /^reddet$/i })
+    .getByRole('button', { name: /reddet/i })
     .first()
     .click({ timeout: 1000 })
     .catch(() => {});
@@ -130,8 +130,9 @@ function readPage() {
   let best = Infinity;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) {
-    if (!/\d,\d{2}/.test(n.nodeValue) || n.parentElement.closest('script,style,noscript')) continue;
-    // "46,50" and "TL" can sit in separate tags: use the smallest block around the number that holds a whole price
+    if (!/\d,\d{2}|₺/.test(n.nodeValue) || n.parentElement.closest('script,style,noscript'))
+      continue;
+    // "46,50" and "TL" (Şok: "46", ",", "50" and "₺") can sit in separate tags: use the smallest block around the number that holds a whole price
     let el = n.parentElement;
     let found;
     while (!(found = text(el).match(PRICE)) && el.parentElement && text(el).length < 40)
@@ -163,7 +164,7 @@ function readPage() {
     null;
 
   // 4) Image candidates = sizes of the MAIN photo only: the first JSON-LD image, og:image (the share picture)
-  //    and the FIRST <img> whose alt holds the name (+srcset, lazy/zoom data-*, wrapping link).
+  //    and the FIRST <img> whose alt holds the name (Şok: "product") (+srcset, lazy/zoom data-*, wrapping link).
   //    Later gallery pictures are skipped on purpose: back of pack, and the flat print file of the label,
   //    which is often the biggest file of all (full of small text) but is not a photo of the product
   const imageUrls = new Set();
@@ -176,7 +177,9 @@ function readPage() {
   add(typeof ldImage === 'string' ? ldImage : ldImage?.url);
   add(document.querySelector('meta[property="og:image"]')?.content);
   const img = name
-    ? [...document.querySelectorAll('img')].find((i) => i.alt?.includes(name))
+    ? [...document.querySelectorAll('img')].find(
+        (i) => i.alt?.includes(name) || i.alt === 'product',
+      )
     : null;
   if (img) {
     add(img.getAttribute('src'));
@@ -215,6 +218,14 @@ function readPage() {
     if (key && value && !(key in info)) info[key] = value;
   }
 
+  //    or <div><p>A</p><p>x</p></div> rows (Şok), known by their "Marka" row
+  const row =
+    !anchor &&
+    [...document.querySelectorAll('div > p:first-child')].find((p) => text(p) === 'Marka')
+      ?.parentElement;
+  for (const { children } of row ? row.parentElement.children : [])
+    if (children.length === 2 && text(children[1])) info[text(children[0])] = text(children[1]);
+
   // 6) Nutrition: the table that mentions "Enerji" — raw cell texts, cleaned up in Node
   const table = [...document.querySelectorAll('table')].find((t) => /enerji/i.test(t.textContent));
   const nutritionRows = table ? [...table.rows].map((tr) => [...tr.cells].map(text)) : [];
@@ -237,6 +248,11 @@ function readPage() {
           .filter((u) => typeof u === 'string');
     } catch {} // broken JSON-LD on their side: no category, so no swap suggestion
   }
+  // Şok has no JSON-LD: the breadcrumb's own links (/dondurma-c-31102)
+  if (!crumbs.length)
+    crumbs = [...document.querySelectorAll('main a[href]')]
+      .map((a) => a.href)
+      .filter((u) => /-c-\d+$/.test(u));
 
   return {
     name,
@@ -261,21 +277,26 @@ const parseNumber = (s) => {
   return Number.isFinite(n) ? n : null;
 };
 
-// Shops word nutrients differently ("Şekerler (g)", "Şeker(g)") → one key per nutrient, so shops compare.
-// ORDER MATTERS: specific before general (saturated fat before fat). Unknown rows keep their own label.
+// Shops word nutrients differently ("Şekerler (g)", "Şeker(g)") → one key per nutrient, so shops compare. Only the
+// plain word counts (± "toplam", unit): any other word makes it something else ("Doymamış Yağ", "Çözünür Lif").
+// Unknown rows keep their own label
+const only = (word) =>
+  new RegExp(`^\\P{L}*(?:toplam\\s+)?(?:${word})\\P{L}*(?:g|gr|gram)?\\P{L}*$`, 'iu');
 const NUTRIENTS = [
-  ['energyKcal', /enerji.*kcal/iu],
+  ['energyKcal', /enerji.*kcal|^\P{L}*kalori/iu],
   ['energyKj', /enerji.*kj/iu],
   ['saturatedFat', /doymuş/iu],
   ['transFat', /trans/iu],
-  ['fat', /yağ/iu],
-  ['sugars', /şeker/iu],
-  ['carbohydrate', /karbonhidrat/iu],
-  ['fiber', /lif/iu],
-  ['protein', /protein/iu],
-  ['salt', /tuz/iu],
+  ['fat', only('yağ(?:lar)?')],
+  ['sugars', only('şeker(?:ler)?')],
+  ['carbohydrate', only('karbonhidrat(?:lar)?|karb')],
+  ['fiber', only('(?:(?:diyet|besinsel)\\s+)?lif(?:i|ler)?|lif\\P{L}+fibre|fiber')],
+  ['protein', only('protein(?:ler)?|prot')],
+  ['salt', only('tuz')],
   ['sodium', /sodyum/iu],
 ];
+const nutrientOf = (label) =>
+  NUTRIENTS.find(([, re]) => re.test((label ?? '').replace(/İ/g, 'i')))?.[0]; // "PROTEİN"
 
 // rows [["Enerji (kcal)", "413", "21"], ...] → { energyKcal: { per100: 413, ra: 21 }, ... } | null
 // per100 = amount in 100 g/ml; ra = % of daily reference intake (only some shops print it)
@@ -284,10 +305,9 @@ const normalizeNutrition = (rows) => {
   // Which column is which, from the header row (not a nutrient, mentions RA/%/porsiyon/için). Some shops add a
   // per-portion column ("100 g | 1 porsiyon (25 g) | %RA"): only a column whose header says RA or % is "ra".
   // No header = column 1 is per 100 g, and no ra (better none than a per-portion number shown as a %)
-  const isNutrient = (label) => NUTRIENTS.some(([, re]) => re.test(label ?? ''));
   const header =
     rows.find(
-      (r) => !isNutrient(r[0]) && r.some((h, i) => i > 0 && /\bRA\b|%|porsiyon|için/i.test(h)),
+      (r) => !nutrientOf(r[0]) && r.some((h, i) => i > 0 && /\bRA\b|%|porsiyon|için/i.test(h)),
     ) ?? [];
   const raCol = header.findIndex((h, i) => i > 0 && /\bRA\b|%|referans alım/i.test(h));
   const perCol = Math.max(
@@ -301,7 +321,8 @@ const normalizeNutrition = (rows) => {
     const ra = raCol > 0 ? row[raCol] : undefined;
     if (row === header || !label || !AMOUNT.test(per100?.trim() ?? '')) continue; // header rows ("Besin Değerleri | 100 g/ml için")
     if (/referans|besin (öğeleri|değerleri)/i.test(label)) continue; // "Enerji ve Besin Öğeleri Referansı | 100": a header, not a nutrient
-    const key = NUTRIENTS.find(([, re]) => re.test(label))?.[0] ?? label;
+    const known = nutrientOf(label);
+    const key = known in out ? label : (known ?? label); // the main row comes first; a second one ("İlave Şeker") keeps its own name
     out[key] = {
       per100: parseNumber(per100),
       ...(AMOUNT.test(ra?.trim() ?? '') && { ra: parseNumber(ra) }),
@@ -334,10 +355,10 @@ const toProduct = (raw) => {
   const ingredientsKey = Object.keys(raw.info).find(isIngredients);
   const info = Object.fromEntries(
     Object.entries(raw.info)
-      .filter(([k]) => !isIngredients(k) && !/^besin/i.test(k)) // own columns
+      .filter(([k]) => !isIngredients(k) && !/^(besin|marka$)/i.test(k)) // own columns
       .map(([k, v]) => [k, unshout(clean(v))]),
   );
-  const brand = clean(raw.brand) || null;
+  const brand = clean(raw.brand || raw.info.Marka) || null;
   return {
     name: cleanName(name, brand, info),
     brand,
@@ -358,8 +379,8 @@ const toProduct = (raw) => {
 };
 
 // Open page → product. Some shops draw the price a moment after the page opens: read again until it
-// is shown (max 15s). Shops with `tabs` keep label text in tabs that only exist while open: open
-// each, read again, merge. `trustIngredients: false`: the shop's "İçindekiler" isn't the label's, never used
+// is shown (max 15s). Shops with `tabs` keep label text in tabs (Şok: buttons, with a table of the
+// same title) that only exist while open: open each, read again, merge. `trustIngredients: false`: the shop's "İçindekiler" isn't the label's, never used
 const readProduct = async (page, { tabs = [], trustIngredients = true, productLink } = {}) => {
   let raw;
   for (const until = Date.now() + 15_000; ; await page.waitForTimeout(500)) {
@@ -369,8 +390,16 @@ const readProduct = async (page, { tabs = [], trustIngredients = true, productLi
   for (const name of tabs) {
     const opened = await page
       .getByRole('tab', { name })
+      .or(page.getByRole('button', { name }))
+      .first()
       .click({ timeout: 5000 })
-      .then(() => page.getByRole('tabpanel', { name }).waitFor({ timeout: 5000 }))
+      .then(() =>
+        page
+          .getByRole('tabpanel', { name })
+          .or(page.getByRole('columnheader', { name }))
+          .first()
+          .waitFor({ timeout: 5000 }),
+      )
       .then(
         () => true,
         () => false,
@@ -448,6 +477,7 @@ const biggestImage = async (ctx, urls) => {
   for (const url of urls) {
     const res = await ctx.request.get(url, { failOnStatusCode: false }).catch(() => null);
     const body = res?.ok() ? await res.body() : null;
+    await res?.dispose();
     const type = body && photoType(body);
     if (type && (!best || body.length > best.body.length)) best = { body, type };
   }

@@ -5,9 +5,12 @@ const { countIn } = require('./common');
 
 module.exports = {
   name: 'A101',
-  priority: 3, // name and photo: last (Migros 1, CarrefourSA 2)
+  priority: 4, // name and photo: last (Migros 1, CarrefourSA 2, Şok 3)
   categories: [
+    'https://www.a101.com.tr/kapida/sut-urunleri-kahvaltilik/',
+    'https://www.a101.com.tr/kapida/firindan/',
     'https://www.a101.com.tr/kapida/atistirmalik/',
+    'https://www.a101.com.tr/kapida/su-icecek',
     'https://www.a101.com.tr/kapida/donuk-hazir-yemek-meze/',
     'https://www.a101.com.tr/kapida/dondurma/',
   ],

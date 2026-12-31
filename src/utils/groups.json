@@ -1,0 +1,131 @@
+[
+  {
+    "id": "palm",
+    "label": "Palm yağı",
+    "hint": "Bisküvi, çikolata ve cipslerde",
+    "about": "Palmiye meyvesinden elde edilen bitkisel yağ.",
+    "facts": [
+      {
+        "text": "Avrupa Gıda Güvenliği Otoritesi 2016'da, yağ işlenirken oluşan glisidil esterlerini en çok palm yağında buldu. Çocuklar ve çok tüketenler için olası bir sağlık endişesi olduğunu açıkladı",
+        "links": [
+          "https://www.efsa.europa.eu/en/press/news/160503a"
+        ]
+      }
+    ],
+    "studies": [
+      "https://pubmed.ncbi.nlm.nih.gov/25995283/",
+      "https://pubmed.ncbi.nlm.nih.gov/24717342/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8148021/"
+    ]
+  },
+  {
+    "id": "lezzet",
+    "label": "Lezzet artırıcılar",
+    "hint": "Monosodyum glutamat",
+    "about": "Gıdanın tadını güçlendirir.",
+    "facts": [
+      {
+        "text": "Avrupa Gıda Güvenliği Otoritesi 2017'de, bazı kişilerin günlük glutamat tüketiminin güvenli miktarı aşabildiğini açıkladı",
+        "links": [
+          "https://www.efsa.europa.eu/en/press/news/170712",
+          "https://pubmed.ncbi.nlm.nih.gov/32625571/"
+        ]
+      }
+    ],
+    "studies": [
+      "https://pubmed.ncbi.nlm.nih.gov/21471280/",
+      "https://pubmed.ncbi.nlm.nih.gov/18497735/",
+      "https://www.cambridge.org/core/product/A25C050A0EA8F80DD1BEC8C8E601A011"
+    ]
+  },
+  {
+    "id": "tatlandirici",
+    "label": "Tatlandırıcılar",
+    "hint": "Aspartam, sukraloz",
+    "about": "Şeker yerine tat verir.",
+    "facts": [
+      {
+        "text": "Dünya Sağlık Örgütü'nün kanser kurumu 2023'te aspartamı “olası kanserojen” olarak sınıflandırdı. Günlük güvenli miktar değişmedi",
+        "links": [
+          "https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released",
+          "https://www.iarc.who.int/featured-news/aspartame-hazard-and-risk-assessment-results-released"
+        ]
+      },
+      {
+        "text": "Dünya Sağlık Örgütü, kilo vermek için kullanılmasını önermiyor",
+        "links": [
+          "https://www.who.int/news/item/15-05-2023-who-advises-not-to-use-non-sugar-sweeteners-for-weight-control-in-newly-released-guideline"
+        ]
+      }
+    ],
+    "studies": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8946744/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9449855/",
+      "https://pubmed.ncbi.nlm.nih.gov/36849732/"
+    ]
+  },
+  {
+    "id": "renklendirici",
+    "label": "Renklendiriciler",
+    "hint": "Tartrazin, karmin",
+    "about": "Gıdaya renk verir.",
+    "facts": [
+      {
+        "text": "Tartrazin gibi 6 renklendiricide etikette şu uyarı zorunlu: “Çocukların aktivite ve dikkatleri üzerine olumsuz etkileri bulunabilir”",
+        "links": [
+          "https://www.nefes.com.tr/bu-gidalari-alanlar-etikete-dikkat-etmeli-hayati-onem-tasiyor-168961"
+        ]
+      },
+      {
+        "text": "Avrupa Birliği, titanyum dioksiti 2022'de gıdalarda yasakladı",
+        "links": [
+          "https://www.efsa.europa.eu/en/news/titanium-dioxide-e171-no-longer-considered-safe-when-used-food-additive",
+          "https://eur-lex.europa.eu/eli/reg/2022/63/oj/eng"
+        ]
+      }
+    ],
+    "studies": [
+      "https://eprints.soton.ac.uk/145999",
+      "https://doi.org/10.2337/dc25-2727",
+      "https://link.springer.com/article/10.1007/s10654-026-01393-3"
+    ]
+  },
+  {
+    "id": "koruyucu",
+    "label": "Koruyucular",
+    "hint": "Sodyum benzoat, nitrit",
+    "about": "Gıdanın geç bozulmasını sağlar.",
+    "facts": [
+      {
+        "text": "Dünya Sağlık Örgütü'nün kanser kurumu, vücutta nitrozamin oluşturduğu koşullarda nitriti “muhtemelen kanserojen” olarak sınıflandırdı",
+        "links": [
+          "https://publications.iarc.who.int/112",
+          "https://www.food.gov.uk/safety-hygiene/nitrates-and-nitrites-the-science-explained"
+        ]
+      },
+      {
+        "text": "Avrupa Birliği, gıdalara eklenebilecek nitrit miktarını Ekim 2025'te düşürdü",
+        "links": [
+          "https://eur-lex.europa.eu/eli/reg/2023/2108/oj/eng"
+        ]
+      }
+    ],
+    "studies": [
+      "https://www.santepubliquefrance.fr/en/node/38006",
+      "https://www.nature.com/articles/s41467-025-67360-w",
+      "https://doi.org/10.1093/eurheartj/ehag308"
+    ]
+  },
+  {
+    "id": "emulgator",
+    "label": "Emülgatörler ve kıvam artırıcılar",
+    "hint": "Lesitin, karragenan",
+    "about": "Su ve yağı bir arada tutar, gıdaya kıvam verir.",
+    "facts": [],
+    "studies": [
+      "https://pubmed.ncbi.nlm.nih.gov/38349899/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10480690/",
+      "https://pubmed.ncbi.nlm.nih.gov/38663950/"
+    ]
+  }
+]

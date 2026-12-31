@@ -151,7 +151,7 @@ exports.refreshDetected = async (detect) => {
 // the 2nd list = removed ("Lay’s" = "lays")
 // ponytail: scans every row (fine for thousands); add a pg_trgm index on this expression if search gets slow
 const words = (sql) =>
-  `' ' || regexp_replace(translate(lower(${sql}), 'ıçğöşüâîû''’' || chr(775), 'icgosuaiu'), '[^a-z0-9]+', ' ', 'g') || ' '`;
+  `' ' || regexp_replace(lower(translate(${sql}, 'ıçğöşüâîûİÇĞÖŞÜÂÎÛ''’' || chr(775), 'icgosuaiuicgosuaiu')), '[^a-z0-9]+', ' ', 'g') || ' '`;
 const name = words("p.name || ' ' || coalesce(p.brand, '')");
 const query = `trim(${words('$1')})`;
 
@@ -213,16 +213,51 @@ exports.findById = async (id, avoid = []) => {
   return { ...product, listings: listings.rows, history: history.rows };
 };
 
-// Same shop + same shelf (the shop's deepest category) as one of its listings, none of the avoided items (and a
-// known ingredient list), closest in price → product (with that shop's price) | null. No shelf known = no swap
+// What a product IS = the last word of its name, sizes aside ("Vişneli Dondurma 500 g" → "dondu"): Turkish says it
+// last. 5 letters: "cips" = "cipsi". The index in migrations/009 is on exactly this text: change both together
+const kind = (t) => `substring(${words(`${t}name`)} from '.* ([a-z][a-z0-9]{2,4})[a-z0-9]* ')`;
+// Text → its first 25 different words (5 letters, no numbers) with their place n
+const terms = (sql) =>
+  `(SELECT left(w, 5) AS word, min(n) AS n FROM regexp_split_to_table(trim(${words(sql)}), ' ') WITH ORDINALITY x(w, n)
+    WHERE w ~ '^[a-z]..' GROUP BY 1 ORDER BY 2 LIMIT 25)`;
+// 0-1. Lower = more suggestions, but more wrong ones
+const MIN_SIMILAR = 0.4;
+
+// What to buy instead of product `id`: same kind, none of the avoided items (and a known ingredient list), most
+// similar; from a shop that sells `id` too, else from another → product (with that shop's price) | null.
+// Similar = the average of: same words in the name, same ingredients (first ones count most), close nutrition
+// (unknown = half). A rare word counts more than one that many products have ("karabiberli" > "aromalı")
 exports.findSwap = async (id, avoid) =>
   (
     await pool.query(
-      `SELECT ${card('s.', 'l2.')} FROM listings l
-     JOIN listings l2 ON l2.shop = l.shop AND l2.category_url = l.category_url AND l2.product_id <> l.product_id
-     JOIN products s ON s.id = l2.product_id
-     WHERE l.product_id = $1 AND s.detected IS NOT NULL AND NOT s.detected && $2::text[]
-     ORDER BY abs(l2.price - l.price) NULLS LAST, s.id LIMIT 1`,
+      `WITH me AS MATERIALIZED (SELECT * FROM products WHERE id = $1),
+     other AS MATERIALIZED (
+       SELECT p.* FROM products p WHERE ${kind('p.')} = (SELECT ${kind('me.')} FROM me) AND p.id <> $1
+         AND p.detected IS NOT NULL AND NOT p.detected && $2::text[]),
+     mine AS MATERIALIZED (
+       SELECT 'name' AS field, t.* FROM me, LATERAL ${terms('me.name')} t
+       UNION ALL SELECT 'list', t.* FROM me, LATERAL ${terms('me.ingredients')} t),
+     hit AS MATERIALIZED (
+       SELECT o.id, field, word FROM other o
+       CROSS JOIN LATERAL (SELECT 'name' AS field, word FROM ${terms('o.name')} a
+                           UNION ALL SELECT 'list', word FROM ${terms('o.ingredients')} b) t
+       JOIN mine USING (field, word)),
+     weight AS (
+       SELECT field, word, ln(1 + (SELECT count(*) FROM other) / (1.0 + count(hit.id)))
+         / CASE field WHEN 'name' THEN 1 ELSE 1 + 0.3 * (min(n) - 1) END AS w
+       FROM mine LEFT JOIN hit USING (field, word) GROUP BY field, word),
+     words AS (
+       SELECT id, sum(w / total) AS score FROM hit
+       JOIN (SELECT *, sum(w) OVER (PARTITION BY field) AS total FROM weight) x USING (field, word) GROUP BY id),
+     scored AS (
+       SELECT o.*, (coalesce(words.score, 0) + coalesce(
+         (SELECT CASE WHEN count(a + b) > 2 THEN greatest(0, 1 - sum(abs(a - b)) / 80) END
+          FROM me, unnest('{fat,sugars,carbohydrate,protein}'::text[]) k,
+            LATERAL (SELECT (me.nutrition->k->>'per100')::float8 AS a, (o.nutrition->k->>'per100')::float8 AS b) v), 0.5)) / 3 AS score
+       FROM other o LEFT JOIN words USING (id))
+     SELECT ${card('s.')} FROM scored s JOIN listings l ON l.product_id = s.id
+     WHERE s.score >= ${MIN_SIMILAR}
+     ORDER BY l.shop IN (SELECT shop FROM listings WHERE product_id = $1) DESC, s.score DESC, l.price, s.id LIMIT 1`,
       [id, avoid],
     )
   ).rows[0] ?? null;

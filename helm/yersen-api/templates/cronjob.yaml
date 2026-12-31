@@ -21,7 +21,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2              # retry a failed run twice; the job resumes where it stopped
-      activeDeadlineSeconds: 43200 # hard stop after 12h (Migros ~3,400 products ≈ 7h)
+      activeDeadlineSeconds: 72000 # hard stop after 20h (Migros ~3,400 products ≈ 7h)
       template:
         metadata:
           labels:

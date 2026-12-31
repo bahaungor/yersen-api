@@ -85,7 +85,7 @@
   "E283": ["Potasyum propiyonat", "potasyum propiyonat", "potasyum propionat"],
   "E284": ["Borik asit", "borik asit"],
   "E285": ["Sodyum tetraborat (boraks)", "sodyum tetraborat", "boraks"],
-  "E290": ["Karbondioksit", "karbondioksit", "karbon dioksit"],
+  "E290": ["Karbondioksit", "karbondioksit"],
   "E296": ["Malik asit", "malik asit"],
   "E297": ["Fumarik asit", "fumarik asit"],
   "E300": ["Askorbik asit"],
@@ -216,48 +216,26 @@
   "E452": ["Polifosfatlar", "polifosfat"],
   "E459": ["Beta-siklodekstrin", "beta-siklodekstrin"],
   "E460": ["Selüloz", "selüloz", "mikrokristal selüloz", "mikrokristalin selüloz", "toz selüloz"],
-  "E461": ["Metil selüloz", "metil selüloz", "metilselüloz"],
-  "E462": ["Etil selüloz", "etil selüloz", "etilselüloz"],
-  "E463": ["Hidroksipropil selüloz", "hidroksipropil selüloz", "hidroksi propil selüloz"],
-  "E464": [
-    "Hidroksipropil metil selüloz",
-    "hidroksipropil metil selüloz",
-    "hidroksi propil metil selüloz",
-    "hidroksipropil metilselüloz"
-  ],
+  "E461": ["Metil selüloz", "metil selüloz"],
+  "E462": ["Etil selüloz", "etil selüloz"],
+  "E463": ["Hidroksipropil selüloz", "hidroksipropil selüloz"],
+  "E464": ["Hidroksipropil metil selüloz", "hidroksipropil metil selüloz"],
   "E465": ["Etil metil selüloz", "etil metil selüloz"],
-  "E466": [
-    "Karboksimetil selüloz",
-    "karboksimetil selüloz",
-    "karboksi metil selüloz",
-    "karboksimetilselüloz",
-    "selüloz gam",
-    "selülozgam"
-  ],
+  "E466": ["Karboksimetil selüloz", "karboksimetil selüloz", "selüloz gam"],
   "E468": [
     "Çapraz bağlı sodyum karboksimetil selüloz",
-    "çapraz bağlı sodyum karboksimetil selüloz",
-    "çapraz bağlı sodyum karboksi metil selüloz"
+    "çapraz bağlı sodyum karboksimetil selüloz"
   ],
   "E469": [
     "Enzimatik hidrolize karboksimetil selüloz",
-    "enzimatik hidrolize karboksimetil selüloz",
-    "enzimatik hidrolize karboksi metil selüloz"
+    "enzimatik hidrolize karboksimetil selüloz"
   ],
   "E470a": [
     "Yağ asitlerinin sodyum, potasyum ve kalsiyum tuzları",
     "yağ asitlerinin sodyum, potasyum ve kalsiyum tuz"
   ],
   "E470b": ["Yağ asitlerinin magnezyum tuzları", "yağ asitlerinin magnezyum tuz"],
-  "E471": [
-    "Yağ asitlerinin mono ve digliseritleri",
-    "mono ve digliserit",
-    "mono ve digliserid",
-    "mono ve di gliserit",
-    "mono ve di gliserid",
-    "monovedigliserit",
-    "mono vedigliserit"
-  ],
+  "E471": ["Yağ asitlerinin mono ve digliseritleri", "mono ve digliserit", "mono ve digliserid"],
   "E472a": [
     "Mono ve digliseritlerin asetik asit esterleri",
     "mono ve digliseritlerin asetik asit ester",
@@ -297,8 +275,7 @@
     "mono ve digliseritlerinin mono ve diasetil tartarik asit ester",
     "mono ve digliseridlerinin mono ve diasetil tartarik asit ester",
     "datem",
-    "diasetil tartarik asit ester",
-    "diasetiltartarik asit ester"
+    "diasetil tartarik asit ester"
   ],
   "E472f": [
     "Mono ve digliseritlerin karışık asetik ve tartarik asit esterleri",
@@ -399,8 +376,8 @@
   "E576": ["Sodyum glukonat", "sodyum glukonat"],
   "E577": ["Potasyum glukonat", "potasyum glukonat"],
   "E578": ["Kalsiyum glukonat", "kalsiyum glukonat"],
-  "E579": ["Ferro glukonat", "ferro glukonat", "ferroglukonat"],
-  "E585": ["Ferro laktat", "ferro laktat", "ferrolaktat"],
+  "E579": ["Ferro glukonat", "ferro glukonat"],
+  "E585": ["Ferro laktat", "ferro laktat"],
   "E620": ["Glutamik asit", "glutamik asit"],
   "E621": ["Monosodyum glutamat", "monosodyum glutamat", "msg"],
   "E622": ["Monopotasyum glutamat", "monopotasyum glutamat"],
@@ -431,8 +408,8 @@
   ],
   "E640": ["Glisin ve sodyum tuzları", "glisin"],
   "E650": ["Çinko asetat", "çinko asetat"],
-  "E900": ["Dimetil polisiloksan", "dimetil polisiloksan", "dimetilpolisiloksan"],
-  "E901": ["Balmumu", "balmumu", "bal mumu"],
+  "E900": ["Dimetil polisiloksan", "dimetil polisiloksan"],
+  "E901": ["Balmumu", "balmumu"],
   "E902": ["Kandelila mumu", "kandelila mumu"],
   "E903": ["Karnauba mumu", "karnauba"],
   "E904": ["Şellak", "şellak"],
@@ -481,12 +458,8 @@
   "E1414": ["Asetillendirilmiş dinişasta fosfat", "asetillendirilmiş dinişasta fosfat"],
   "E1420": ["Asetillendirilmiş nişasta", "asetillendirilmiş nişasta"],
   "E1422": ["Asetillendirilmiş dinişasta adipat", "asetillendirilmiş dinişasta adipat"],
-  "E1440": ["Hidroksipropil nişasta", "hidroksipropil nişasta", "hidroksi propil nişasta"],
-  "E1442": [
-    "Hidroksipropil dinişasta fosfat",
-    "hidroksipropil dinişasta fosfat",
-    "hidroksi propil dinişasta fosfat"
-  ],
+  "E1440": ["Hidroksipropil nişasta", "hidroksipropil nişasta"],
+  "E1442": ["Hidroksipropil dinişasta fosfat", "hidroksipropil dinişasta fosfat"],
   "E1450": ["Nişasta sodyum oktenil süksinat", "nişasta sodyum oktenil süksinat"],
   "E1451": ["Asetillendirilmiş okside nişasta", "asetillendirilmiş okside nişasta"],
   "E1452": ["Nişasta alüminyum oktenil süksinat", "nişasta alüminyum oktenil süksinat"],
@@ -495,5 +468,5 @@
   "E1518": ["Gliseril triasetat (triasetin)", "gliseril triasetat", "triasetin"],
   "E1519": ["Benzil alkol", "benzil alkol"],
   "E1520": ["Propan-1,2-diol (propilen glikol)", "propan-1,2-diol", "propilen glikol"],
-  "E1521": ["Polietilen glikol", "polietilen glikol", "polietilenglikol"]
+  "E1521": ["Polietilen glikol", "polietilen glikol"]
 }

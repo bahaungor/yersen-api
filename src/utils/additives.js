@@ -36,44 +36,45 @@ const fold = (text) => {
   return { out, at };
 };
 
-// spelling → code. Longest first: at the same spot "indigo karmin" (E132) wins over "karmin" (E120)
-const SPELLINGS = new Map([
-  ...Object.entries(ADDITIVES).flatMap(([code, [, ...names]]) =>
-    names.map((n) => [fold(n).out, code]),
+// spelling (without spaces) → code. Longest first: at the same spot "indigo karmin" (E132) wins over "karmin" (E120)
+const squeeze = (s) => s.replace(/ /g, '');
+const SPELLINGS = new Map(
+  Object.entries(ADDITIVES).flatMap(([code, [, ...names]]) =>
+    names.map((n) => [squeeze(fold(n).out), code]),
   ),
-  ...[
-    'palm',
-    'palm yagi',
-    'palmiye',
-    'palm stearin',
-    'palm olein',
-    'palm cekirdegi yagi',
-    'hurma yagi',
-  ].map((n) => [n, PALM]),
-]);
+);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Short spellings (msg, bha, palm) must be whole words; longer ones may carry a Turkish suffix (lesitin-i,
+// Labels drop or add spaces ("sitrikasit", "keçi boynuzu"): a space may stand between any two letters.
+// Short spellings (msg, bha) must be whole words; longer ones may carry a Turkish suffix (lesitin-i,
 // digliserit-leri). The captured group is the spelling itself, so the suffix never breaks the lookup
 const alts = (keep) =>
   [...SPELLINGS.keys()]
     .filter(keep)
     .sort((a, b) => b.length - a.length)
-    .map(escape)
+    .map((n) => [...n].map(escape).join(' ?'))
     .join('|');
 const NAMES = new RegExp(
-  `(?<![a-z0-9])(?:(${alts((n) => n.length >= 5)})[a-z]*|(${alts((n) => n.length < 5)}))(?![a-z0-9])`,
+  `(?<![a-z0-9])(?:(${alts((n) => n.length >= 5)})[a-z]*|(${alts((n) => n.length < 5).replaceAll(' ?', '')}))(?![a-z0-9])`,
   'g',
 );
+// Every word starting with "palm" (not "palmitat", an additive). "Hurma yağı" is its other name, banned on labels
+// since May 2025 but still on old ones; "yağ (hurma, kanola)" too. The fruit ("hurma püresi") never counts
+const PALM_RE =
+  /(?<![a-z0-9])(?:(?:palm(?!it)[a-z]*(?: (?:cekirde[a-z]*|kernel|olein|stearin))?|hurma cekirde[a-z]*)(?: yag[a-z]*)?|hurma yag[a-z]*|(?<=yag[a-z]* ?[([][^()[\]]*)hurma(?= ?(?:[,)\]%]| ve )))/g;
+// "modifiye" and "nişasta" side by side, at most two words between: "modifiye edilmiş mısır nişastası", "nişasta
+// (modifiye)". Not when its own number comes right after, "modifiye nişasta (E1442)": that number is found by
+// itself, and one additive must count once
+const STARCH_RE =
+  /(?<![a-z0-9])(?:modifiye ?(?:[a-z]+ ){0,2}nisasta[a-z]*|nisasta[a-z]* ?\(? ?(?:[a-z]+ )?modifiye(?! ?[a-z]* ?nisasta))(?![a-z]| ?[(:]? ?e ?14\d\d)/g;
 // "E 621", "E-160a", "E161 (b)", "e322"; a letter right after the number only if it isn't the start of a word ("E 330 asitlik")
-// "modifiye nişasta", "modifiye bezelye nişastası", "modifiyenişasta": "modifiye" + at most one word + "nişasta"
-// ("modifiye edilmiş" yes, "modifiye edilmemiş" = unmodified, no)
-const STARCH_RE = /(?<![a-z0-9])modifiye ?(?:(?!edilmemis )[a-z]+ )?nisasta[a-z]*/g;
 const CODES = /(?<![a-z0-9])e ?(\d{3,4})(?: ?(?:\(([a-g])\)|([a-g]))(?![a-z]))?(?![0-9])/g;
-// Said, but not as an ingredient: "Palm yağı içermez", "MSG ilave edilmemiştir", "Eser miktarda … soya lesitini içerebilir".
+// Said, but as NOT in it: "Palm yağı içermez", "MSG ilave edilmemiştir", "aspartamsız". The verb decides: -me/-ma =
+// no, but "içermektedir", "kullanılmaktadır" = yes. "İçerebilir", "eser miktarda", "karışmış olabilir" count as yes.
 // Such a word later in the same sentence counts only when no bracket stands between: after "emülgatör (…)" the list
-// goes on, and "… domuz yağı içermez" or "… içerebilir" at its end is about something else
+// goes on, and "… domuz yağı içermez" at its end is about something else
 const NOT =
-  /\b(?:icermez|icermeyen|icermemektedir|yoktur|kullanilmamistir|ilave edilmemistir|eklenmemistir|katilmamistir|icerebilir)\b/;
+  /\b(?:(?:icer|bulun|kullanil|eklen|katil|karis|ilave edil)(?:m[ea](?![ks])|m[iu]yor)|yok(?:tur)?\b|(?<!\baz )degil)/;
+const FREE = /^[a-z ]*s[iu]z(?:d[iu]r)?$/; // one word (or "palm yağsız") ending in -sız/-siz/-suz/-süz
 const notIngredient = (out, end) => {
   const rest = out.slice(end).split(/[.;]/)[0];
   const at = rest.search(NOT);
@@ -86,10 +87,12 @@ const detect = (text) => {
   const spans = [];
   const span = (code, m) => {
     const end = m.index + m[0].length;
-    if (!notIngredient(out, end)) spans.push({ code, start: at[m.index], end: at[end - 1] + 1 });
+    const word = m[0] + out.slice(end).match(/^[a-z]*/)[0];
+    if (!FREE.test(word) && !notIngredient(out, end))
+      spans.push({ code, start: at[m.index], end: at[end - 1] + 1 });
   };
   for (const m of out.matchAll(NAMES)) {
-    const code = SPELLINGS.get(m[1] ?? m[2]);
+    const code = SPELLINGS.get(squeeze(m[1] ?? m[2]));
     // "mono ve digliseritlerin(in) … asit esterleri" = "OF mono and diglycerides": part of an E472 name, not E471
     if (code !== 'E471' || !m[0].endsWith('in')) span(code, m);
   }
@@ -101,9 +104,8 @@ const detect = (text) => {
     const code = [`E${n}${letter}`, `E${n}`].find((c) => ADDITIVES[c]) ?? `E${n}${letter}`;
     span(code, m);
   }
-  // "modifiye nişasta (E1442)" names which one: that code counts, not both (the website shows how many)
-  if (!spans.some((s) => s.code.startsWith('E14')))
-    for (const m of out.matchAll(STARCH_RE)) span(STARCH, m);
+  for (const m of out.matchAll(PALM_RE)) span(PALM, m);
+  for (const m of out.matchAll(STARCH_RE)) span(STARCH, m);
   // Only the class written ("renklendirici (paprika ekstraktı)", "tatlandırıcılar"): the label says it holds one,
   // so it never shows as "none of your list". The class counts when nothing of its group was found by name
   for (const g of GROUPS) {
@@ -120,27 +122,15 @@ const inRange = (lo, hi) =>
     (c) => parseInt(c.slice(1), 10) >= lo && parseInt(c.slice(1), 10) <= hi,
   );
 
-// One-tap groups on the "what do you avoid" screen. Codes per group follow the regulation's own lists
+// The groups people can avoid (their texts: groups.json). Codes per group follow the regulation's own lists
 // (EK-4 sweeteners, EK-5 colours), the E-number blocks and what labels call them (lecithin: "Emülgatör (soya lesitini)"),
 // never our opinion of what is "bad"
 const GROUPS = [
-  {
-    id: 'lezzet',
-    label: 'Lezzet artırıcılar',
-    hint: 'E620–E650, örneğin monosodyum glutamat (E621)',
-    codes: inRange(620, 650),
-  },
-  {
-    id: 'tatlandirici',
-    label: 'Tatlandırıcılar',
-    hint: 'Örneğin aspartam (E951), sukraloz (E955)',
-    codes: ['E420', 'E421', ...inRange(950, 969)],
-  },
-  { id: 'renklendirici', label: 'Renklendiriciler', hint: 'E100–E180', codes: inRange(100, 180) },
+  { id: 'lezzet', codes: inRange(620, 650) },
+  { id: 'tatlandirici', codes: ['E420', 'E421', ...inRange(950, 969)] },
+  { id: 'renklendirici', codes: inRange(100, 180) },
   {
     id: 'koruyucu',
-    label: 'Koruyucular',
-    hint: 'Örneğin sodyum benzoat (E211), nitritler (E250)',
     codes: [
       ...inRange(200, 228),
       'E234',
@@ -154,8 +144,6 @@ const GROUPS = [
   },
   {
     id: 'emulgator',
-    label: 'Emülgatörler ve kıvam artırıcılar',
-    hint: 'E400–E499, lesitin (E322), modifiye nişastalar (E1404–E1452)',
     codes: [
       'E322',
       ...inRange(400, 499).filter((c) => c !== 'E420' && c !== 'E421'),
@@ -163,9 +151,9 @@ const GROUPS = [
       STARCH,
     ],
   },
-  { id: 'palm', label: 'Palm yağı', hint: 'Bir içerik, katkı maddesi değil', codes: [PALM] },
+  { id: 'palm', codes: [PALM] },
 ];
-// The class word a label writes (folded) → the group's id is found as a code, shown by this name. Per product, so
+// The class word a label writes (folded) → the group's id is found as a code. The name also follows each additive's. Per product, so
 // "koruyucu (sodyum diasetat)" counts as a preservative and "asitlik düzenleyici (sodyum asetatlar)" doesn't
 const CLASS_WORDS = {
   lezzet: [/\b(?:aroma|lezzet|cesni) ar+tirici/g, 'Lezzet artırıcı'],
@@ -179,18 +167,19 @@ const CLASS_WORDS = {
 };
 for (const g of GROUPS) if (CLASS_WORDS[g.id]) g.codes.push(g.id);
 
-// code → display name, for the API and the frontend
-const NAMES_BY_CODE = {
-  ...Object.fromEntries(Object.entries(ADDITIVES).map(([c, [name]]) => [c, name])),
-  [PALM]: 'Palm yağı',
-  [STARCH]: 'Modifiye nişasta',
-  ...Object.fromEntries(Object.entries(CLASS_WORDS).map(([id, [, name]]) => [id, name])),
-};
+// The browser only knows the groups: ids it sends → the codes in them (unknown ids are ignored)
+const isGroup = (id) => GROUPS.some((g) => g.id === id);
+const codesOf = (ids) => GROUPS.filter((g) => ids.includes(g.id)).flatMap((g) => g.codes);
 
-// what users may put in their avoid list: known codes + palm oil
-const isAvoidable = (code) => code in NAMES_BY_CODE;
+// code → what people read: "Monosodyum glutamat (Lezzet artırıcı)", "Palm yağı", "Renklendirici" (only the class known)
+const labelOf = (code) => {
+  if (code === PALM) return 'Palm yağı';
+  if (CLASS_WORDS[code]) return CLASS_WORDS[code][1];
+  const name = code === STARCH ? 'Modifiye nişasta' : ADDITIVES[code][0];
+  return `${name} (${CLASS_WORDS[GROUPS.find((g) => g.codes.includes(code)).id][1]})`;
+};
 
 // What gets stored per product: the found codes, or null when there is no ingredient list to read
 const detectedIn = (ingredients) => (ingredients ? detect(ingredients).found : null);
 
-module.exports = { detect, detectedIn, GROUPS, NAMES: NAMES_BY_CODE, PALM, isAvoidable };
+module.exports = { detect, detectedIn, GROUPS, PALM, isGroup, codesOf, labelOf };

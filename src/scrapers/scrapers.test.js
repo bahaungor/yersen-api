@@ -23,6 +23,7 @@ const {
 const carrefoursa = require('./carrefoursa');
 const migros = require('./migros');
 const a101 = require('./a101');
+const sokmarket = require('./sokmarket');
 
 test('parseNumber reads Turkish and plain formats', () => {
   assert.equal(parseNumber('1.234,95 TL'), 1234.95);
@@ -72,6 +73,46 @@ test('nutrition gets the same keys whatever the shop calls them', () => {
     ]),
     { energyKcal: { per100: 497, ra: 6 }, fat: { per100: 26, ra: 9 } },
   );
+  // rows that are only a part of the fat or sugar never replace it (Milka at Migros)
+  assert.deepEqual(
+    normalizeNutrition([
+      ['Yağ (g)', '26.0'],
+      ['Tekli doymamış yağ (g)', '0.0'],
+      ['ÇOKLU DOYMAMIŞ YAĞ (g)', '1'],
+      ['Şeker (g)', '49.0'],
+      ['Şeker Alkolü (g)', '0.0'],
+      ['İlave Şeker (g)', '5'],
+    ]),
+    {
+      fat: { per100: 26 },
+      'Tekli doymamış yağ (g)': { per100: 0 },
+      'ÇOKLU DOYMAMIŞ YAĞ (g)': { per100: 1 },
+      sugars: { per100: 49 },
+      'Şeker Alkolü (g)': { per100: 0 },
+      'İlave Şeker (g)': { per100: 5 },
+    },
+  );
+  // the same nutrient under its other names, capitals too; a part of it keeps its own name
+  assert.deepEqual(
+    normalizeNutrition([
+      ['Kalori', '635'],
+      ['Karb:', '6'],
+      ['PROTEİN (gr)', '14'],
+      ['Çözünür Lif (g)', '2'],
+      ['Diyet Lifi', '5'],
+      ['Tuz', '1'],
+    ]),
+    {
+      energyKcal: { per100: 635 },
+      carbohydrate: { per100: 6 },
+      protein: { per100: 14 },
+      'Çözünür Lif (g)': { per100: 2 },
+      fiber: { per100: 5 },
+      salt: { per100: 1 },
+    },
+  );
+  for (const l of ['Lif / Fibre', 'Fiber', 'Besinsel lif (g)'])
+    assert.deepEqual(normalizeNutrition([[l, '3']]), { fiber: { per100: 3 } });
   // per-portion column and no RA column: no ra at all (not the portion value)
   assert.deepEqual(
     normalizeNutrition([
@@ -194,6 +235,20 @@ const PAGES = {
         panel.innerHTML = PANELS[tab.textContent] ?? '';
       }, 300);
     </script>`,
+  // Şok: ?page=N ending on "0 adet", no JSON-LD, price in 4 pieces, <p><p> label rows, nutrition behind a button
+  '/s?page=1':
+    '<main><h1>Dondurma</h1><p>2 adet ürün listelendi</p><a href="/x-p-31">x</a><a href="/y-p-32">y</a><a href="/yeni-sgrp-9">z</a></main>',
+  '/s': '<main><h1>Dondurma</h1><p>2 adet ürün listelendi</p></main>',
+  '/s?page=2': '<main><p>0 adet ürün listelendi</p></main>',
+  '/sok-product': `<main><div><a href="/">Market</a><a href="/dondurma-c-1">Dondurma</a><a href="/tek-dondurma-c-2">Tek Dondurma</a></div>
+    <img alt="product" src="/img/big.jpg"><img alt="/img/label-print.jpg" src="/img/label-print.jpg">
+    <div><div><h1>Magnum Badem 100 ml</h1><p>00172713</p></div><div><span>110<span>,<!-- -->00</span><span>₺</span></span></div></div>
+    <button>Ürün Bilgisi</button><button id="n">Enerji ve Besin Öğeleri</button>
+    <div id="tab"><div><p>Ürün Kodu</p><p>00172713</p></div><div><p>Marka</p><p>MAGNUM</p></div>
+      <div><p>İçindekiler</p><p>Su, şeker.</p></div><div><p>Menşei</p><p>TÜRKİYE</p></div></div>
+    <a href="/z-p-33"><img alt="product-thumb" src="/img/unrelated.jpg"><h2>Mis Vanilya</h2><span>60<span>,<!-- -->00</span><span>₺</span></span></a></main>
+    <div id="cookies" style="position:fixed;inset:0"><button onclick="cookies.remove()">Tümünü Reddet</button></div>
+    <script>n.onclick = () => { tab.innerHTML = '<table><tr><th>Enerji ve Besin Öğeleri</th><th>100 g/ml</th></tr><tr><td>Enerji (kj)</td><td>1336.16</td></tr><tr><td>Yağ (g)</td><td>17.92</td></tr></table>'; }</script>`,
   '/blocked':
     '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>',
 };
@@ -319,6 +374,27 @@ test('reads listings and product pages of every shop layout', async (t) => {
         nutrition: { energyKcal: { per100: 534 }, fiber: { per100: 2.6 } },
         categoryUrl: null,
       });
+    },
+  );
+
+  await t.test(
+    'Şok: count from page 1, price in pieces, label rows, button instead of a tab, cookie box',
+    async () => {
+      const found = await collectByPages(page, `${base}/s`, sokmarket);
+      assert.deepEqual([...found.keys()], ['31', '32']);
+      assert.equal(await sokmarket.expectedCount(page), 2);
+      const { raw, product } = await read('/sok-product', sokmarket);
+      assert.deepEqual(product, {
+        name: 'Magnum Badem 100 ml',
+        brand: 'MAGNUM',
+        price: 110,
+        currency: 'TRY',
+        ingredients: 'Su, şeker.',
+        info: { 'Ürün Kodu': '00172713', Menşei: 'Türkiye' },
+        nutrition: { energyKj: { per100: 1336.16 }, fat: { per100: 17.92 } },
+        categoryUrl: `${base}/tek-dondurma-c-2`,
+      });
+      assert.deepEqual(raw.imageUrls, [`${base}/img/big.jpg`]);
     },
   );
 
