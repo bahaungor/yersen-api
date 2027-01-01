@@ -1,8 +1,8 @@
 img:
   repo: ghcr.io/bahaungor/yersen-api
-  tag: c23f4611011a8a2d1b7b42abcfdd3b6a3ed7c42d
+  tag: 619bd1ec7e6501c08c1603b293d6d1184e5412b7
 # Same commit as the API, built with: docker build --target scraper
 scraper:
   img:
     repo: ghcr.io/bahaungor/yersen-scraper
-    tag: c23f4611011a8a2d1b7b42abcfdd3b6a3ed7c42d
+    tag: 619bd1ec7e6501c08c1603b293d6d1184e5412b7
