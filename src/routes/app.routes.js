@@ -13,6 +13,7 @@ const additives = require('../controllers/additives');
 const preferences = require('../controllers/preferences');
 const shops = require('../controllers/shops');
 const { limit } = require('../utils/rateLimit');
+const { requireHuman } = require('../utils/turnstile');
 
 // CREATE ROUTES TO CALL FUNCTIONS ON CERTAIN REQUESTS
 // Public catalog: no login
@@ -22,6 +23,7 @@ router.get('/products/:id', browse, products.get);
 router.post(
   '/products/:id/report',
   limit({ name: 'product-report', minutes: 60, max: 5 }),
+  requireHuman,
   products.report,
 ); // 5 per IP per hour
 router.get('/additives', additives.list);

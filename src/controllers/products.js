@@ -4,7 +4,6 @@ const products = require('../models/products');
 const { CONTACT_TO, FILES_URL } = require('../utils/config');
 const { codesOf, detect, labelOf, PALM } = require('../utils/additives');
 const { sendMail } = require('../utils/mailer');
-const { isHuman } = require('../utils/turnstile');
 
 const PAGE_SIZE = 50;
 const MAX_PAGE = 10; // = 500 products, the website stops there too: nobody copies the whole catalog page by page
@@ -78,14 +77,9 @@ exports.get = async (req, res) => {
   });
 };
 
-// POST /api/v1/products/:id/report { message, cf-turnstile-response } → 204. "Report a mistake" on the product page → our inbox.
+// POST /api/v1/products/:id/report { message } → 204. "Report a mistake" on the product page → our inbox.
 // Acting on these fast matters: a wrong "contains" is the biggest legal risk we have
 exports.report = async (req, res) => {
-  // First: bots stop here, before any lookup or email
-  if (!(await isHuman(req.body?.['cf-turnstile-response'])))
-    throw new AppError('Güvenlik kontrolü tamamlanamadı. Birkaç saniye sonra tekrar dene.', 403, {
-      code: 'BOT_CHECK_FAILED',
-    });
   const product = isId(req.params.id) && (await products.findById(req.params.id));
   if (!product) throw notFound();
   const message = text(req.body?.message);

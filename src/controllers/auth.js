@@ -11,7 +11,7 @@ exports.publicUser = (user) => ({ id: String(user.id), name: user.name });
 exports.readEmail = (body) => {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (!/^[^\s@]+@[^\s@]+$/.test(email))
-    throw new AppError('Enter a valid email', 400, { code: 'EMAIL_INVALID' });
+    throw new AppError('Geçerli bir e-posta adresi yaz', 400, { code: 'EMAIL_INVALID' });
   return email;
 };
 
