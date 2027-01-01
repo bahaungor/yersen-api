@@ -230,30 +230,6 @@ function readPage() {
   const table = [...document.querySelectorAll('table')].find((t) => /enerji/i.test(t.textContent));
   const nutritionRows = table ? [...table.rows].map((tr) => [...tr.cells].map(text)) : [];
 
-  // 7) Breadcrumb addresses (schema.org BreadcrumbList, wherever it sits: Migros nests it in its WebPage)
-  const findCrumbs = (o) =>
-    !o || typeof o !== 'object'
-      ? null
-      : [].concat(o['@type']).includes('BreadcrumbList')
-        ? o
-        : Object.values(o).reduce((hit, v) => hit ?? findCrumbs(v), null);
-  let crumbs = [];
-  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
-    try {
-      const list = findCrumbs(JSON.parse(s.textContent));
-      if (list)
-        crumbs = []
-          .concat(list.itemListElement ?? [])
-          .map((i) => i.item?.['@id'] ?? i.item)
-          .filter((u) => typeof u === 'string');
-    } catch {} // broken JSON-LD on their side: no category, so no swap suggestion
-  }
-  // Şok has no JSON-LD: the breadcrumb's own links (/dondurma-c-31102)
-  if (!crumbs.length)
-    crumbs = [...document.querySelectorAll('main a[href]')]
-      .map((a) => a.href)
-      .filter((u) => /-c-\d+$/.test(u));
-
   return {
     name,
     brand,
@@ -263,7 +239,6 @@ function readPage() {
     imageUrls: [...imageUrls],
     info,
     nutritionRows,
-    crumbs,
   };
 }
 
@@ -381,7 +356,7 @@ const toProduct = (raw) => {
 // Open page → product. Some shops draw the price a moment after the page opens: read again until it
 // is shown (max 15s). Shops with `tabs` keep label text in tabs (Şok: buttons, with a table of the
 // same title) that only exist while open: open each, read again, merge. `trustIngredients: false`: the shop's "İçindekiler" isn't the label's, never used
-const readProduct = async (page, { tabs = [], trustIngredients = true, productLink } = {}) => {
+const readProduct = async (page, { tabs = [], trustIngredients = true } = {}) => {
   let raw;
   for (const until = Date.now() + 15_000; ; await page.waitForTimeout(500)) {
     raw = await page.evaluate(readPage);
@@ -411,8 +386,6 @@ const readProduct = async (page, { tabs = [], trustIngredients = true, productLi
   }
   const product = toProduct(raw);
   if (!trustIngredients) product.ingredients = null;
-  // Its own shelf, the deepest category ("Dondurma > Buz" → Buz): swaps stay on it. Some shops list the product last
-  product.categoryUrl = raw.crumbs.filter((u) => !productLink?.test(u)).at(-1) ?? null;
   return { raw, product };
 };
 

@@ -23,3 +23,5 @@ scraper:
       schedule: "47 3 1 * *"
     # - name: a101
     #   schedule: "17 4 1 * *"
+    - name: sokmarket
+      schedule: "47 3 2 * *"

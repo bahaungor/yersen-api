@@ -64,10 +64,10 @@ exports.save = async (p) => {
     ).rows[0];
     const { id: listingId } = (
       await client.query(
-        `INSERT INTO listings (product_id, shop, shop_id, url, category_url, name, brand, image_key, price, currency, content_hash, label_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        `INSERT INTO listings (product_id, shop, shop_id, url, name, brand, image_key, price, currency, content_hash, label_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (shop, shop_id) DO UPDATE SET
-         url = EXCLUDED.url, category_url = EXCLUDED.category_url, name = EXCLUDED.name, brand = EXCLUDED.brand,
+         url = EXCLUDED.url, name = EXCLUDED.name, brand = EXCLUDED.brand,
          image_key = coalesce(EXCLUDED.image_key, listings.image_key), price = EXCLUDED.price, currency = EXCLUDED.currency,
          content_hash = EXCLUDED.content_hash, label_hash = coalesce(EXCLUDED.label_hash, listings.label_hash), scraped_at = now()
        RETURNING id`,
@@ -76,7 +76,6 @@ exports.save = async (p) => {
           p.shop,
           p.shopId,
           p.url,
-          p.categoryUrl,
           p.name,
           p.brand,
           p.imageKey,

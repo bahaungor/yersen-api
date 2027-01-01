@@ -100,7 +100,6 @@ const main = async (shopName) => {
     noIngredients: 0,
     noNutrition: 0,
     noImage: 0,
-    noCategory: 0,
   };
   try {
     let page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -222,7 +221,6 @@ const main = async (shopName) => {
         if (!product.ingredients && shop.trustIngredients !== false) stats.noIngredients++; // A101: none on purpose
         if (!product.nutrition) stats.noNutrition++;
         if (!image) stats.noImage++;
-        if (!product.categoryUrl) stats.noCategory++; // no swap suggestions for it
         for (const w of unknownShortForms(product.name)) shortForms.set(w, product.name);
         logger.info(
           {
@@ -258,7 +256,7 @@ const main = async (shopName) => {
     }
 
     // Every saved product lacking the same field = that part of the page changed, not "no data"
-    for (const field of ['noIngredients', 'noNutrition', 'noImage', 'noCategory'])
+    for (const field of ['noIngredients', 'noNutrition', 'noImage'])
       if (stats.saved >= 10 && stats[field] / stats.saved > 0.5)
         warn(
           { 'event.name': 'scrape.missing_fields', 'scrape.field': field, ...stats },

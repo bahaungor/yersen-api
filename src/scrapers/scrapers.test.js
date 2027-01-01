@@ -147,9 +147,7 @@ const PAGES = {
   '/c?sayfa=1': `<h1>Cips</h1><nav aria-label="Ürün filtreleri"><p>3 ürün</p></nav>
     <a href="/a-p-1?has-promotion">A</a><a href="/b-p-2">B</a><a href="/cipsler/c/1552">category, not product</a>`,
   '/c?sayfa=2': '<h1>Cips</h1><a href="/c-p-3">C</a><p>Toplam 3 / 3 ürün</p>',
-  '/carrefour-product': `<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"position":1,"item":"https://www.carrefoursa.com/"},
-      {"position":2,"item":"https://www.carrefoursa.com/cipsler/c/1552"},{"position":3,"item":"https://www.carrefoursa.com/fellas-nohut-cipsi-50-g-p-30506057"}]}</script>
-    <div>Marka: <a href="/fellas/b/1">FELLAS</a></div><h1>Fellas Nohut Cipsi 50 g</h1>
+  '/carrefour-product': `<div>Marka: <a href="/fellas/b/1">FELLAS</a></div><h1>Fellas Nohut Cipsi 50 g</h1>
     <div><span>CarrefourSA Kartsız</span><span>69,95 TL</span><span>CarrefourSA Kart ile</span><span>49,95 TL</span></div>
     <img alt="Fellas Nohut Cipsi 50 g" src="/img/small.jpg" data-zoom-image="/img/big.jpg"><img alt="logo" src="/img/unrelated.jpg">
     <img alt="Fellas Nohut Cipsi 50 g" src="/img/label-print.jpg"><!-- later gallery slide: flat print file of the pack, biggest file -->
@@ -212,9 +210,7 @@ const PAGES = {
   '/m?sayfa=1':
     '<main><h1>Atıştırmalık</h1><div>2 ürün</div><a href="/biscolata-stix-p-6afb63">a</a><a href="/biscolata-stix-pirinc-p-6afb64">b</a></main>',
   '/m?sayfa=2': '<main><h1>Atıştırmalık</h1><p>Üzgünüz sonuç bulamadık :(</p></main>',
-  '/m-product': `<script type="application/ld+json">{"@type":"WebPage","breadcrumb":{"@type":"BreadcrumbList","itemListElement":[
-      {"position":1,"item":{"@id":"https://www.migros.com.tr/atistirmalik-c-113fb"}},{"position":2,"item":{"@id":"https://www.migros.com.tr/bar-c-11408"}}]}}</script>
-    <header>Sepetim <span>0,00 TL</span></header>
+  '/m-product': `<header>Sepetim <span>0,00 TL</span></header>
     <main><h1>Biscolata Stix Hindistan Cevizli 36 G</h1><h2><a href="/biscolata-b-227">Biscolata</a></h2><div id="price"></div>
     <div role="tablist"><button role="tab" id="t0" aria-selected="true">Ürün Videosu</button>
       <button role="tab" id="t1">Besin Değerleri</button><button role="tab" id="t2">Ürün Bilgileri</button></div>
@@ -240,7 +236,7 @@ const PAGES = {
     '<main><h1>Dondurma</h1><p>2 adet ürün listelendi</p><a href="/x-p-31">x</a><a href="/y-p-32">y</a><a href="/yeni-sgrp-9">z</a></main>',
   '/s': '<main><h1>Dondurma</h1><p>2 adet ürün listelendi</p></main>',
   '/s?page=2': '<main><p>0 adet ürün listelendi</p></main>',
-  '/sok-product': `<main><div><a href="/">Market</a><a href="/dondurma-c-1">Dondurma</a><a href="/tek-dondurma-c-2">Tek Dondurma</a></div>
+  '/sok-product': `<main>
     <img alt="product" src="/img/big.jpg"><img alt="/img/label-print.jpg" src="/img/label-print.jpg">
     <div><div><h1>Magnum Badem 100 ml</h1><p>00172713</p></div><div><span>110<span>,<!-- -->00</span><span>₺</span></span></div></div>
     <button>Ürün Bilgisi</button><button id="n">Enerji ve Besin Öğeleri</button>
@@ -300,7 +296,6 @@ test('reads listings and product pages of every shop layout', async (t) => {
         ingredients: 'Nohut unu (%49), tuz',
         info: { 'Menşei Ülke': 'Türkiye', 'Muhafaza Şartları': 'Serin yerde.' },
         nutrition: { energyKcal: { per100: 413, ra: 21 }, salt: { per100: 0.8, ra: 14 } },
-        categoryUrl: 'https://www.carrefoursa.com/cipsler/c/1552', // its shelf; the last crumb is the product itself
       });
       const image = await biggestImage(ctx, raw.imageUrls);
       assert.equal(image.body.length, 5000); // zoom size of the MAIN photo; never the big logo or the print file
@@ -327,7 +322,6 @@ test('reads listings and product pages of every shop layout', async (t) => {
         ingredients: 'Patates, bitkisel yağ, tuz.',
         info: { Alerjen: 'Eser miktarda süt içerebilir.', Menşei: 'Türkiye' }, // written in capitals on the page
         nutrition: { energyKcal: { per100: 535 }, fat: { per100: 35 } },
-        categoryUrl: null, // no breadcrumb on the page
       });
       assert.ok(raw.imageUrls.includes(`${base}/img/big.jpg`));
       assert.ok(!raw.imageUrls.includes(`${base}/img/label-print.jpg`)); // only the first JSON-LD image is the main photo
@@ -350,7 +344,6 @@ test('reads listings and product pages of every shop layout', async (t) => {
         ingredients: 'Sütlü çikolata (%55) (Şeker, kakao yağı), bitkisel yağ (palm).', // quotes + repeated label gone
         info: { 'Alerjen Uyarısı': 'Süt ürünleri içerir.' },
         nutrition: { energyKcal: { per100: 540 }, fat: { per100: 31.4 } },
-        categoryUrl: 'https://www.migros.com.tr/bar-c-11408', // deepest crumb, nested in the WebPage
       });
     },
   );
@@ -372,7 +365,6 @@ test('reads listings and product pages of every shop layout', async (t) => {
           'Üretim Yeri': 'Türkiye',
         },
         nutrition: { energyKcal: { per100: 534 }, fiber: { per100: 2.6 } },
-        categoryUrl: null,
       });
     },
   );
@@ -392,7 +384,6 @@ test('reads listings and product pages of every shop layout', async (t) => {
         ingredients: 'Su, şeker.',
         info: { 'Ürün Kodu': '00172713', Menşei: 'Türkiye' },
         nutrition: { energyKj: { per100: 1336.16 }, fat: { per100: 17.92 } },
-        categoryUrl: `${base}/tek-dondurma-c-2`,
       });
       assert.deepEqual(raw.imageUrls, [`${base}/img/big.jpg`]);
     },
